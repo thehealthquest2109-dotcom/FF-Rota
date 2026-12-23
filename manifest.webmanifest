@@ -1,0 +1,18 @@
+{
+  "name": "Forward Fitness Team",
+  "short_name": "FF Team",
+  "description": "Forward Fitness staff rota: your shifts, who is on each day, and opening hours.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f7f6f1",
+  "theme_color": "#352c27",
+  "lang": "en-GB",
+  "icons": [
+    {"src": "icons/ff-logo-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icons/ff-logo-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icons/ff-logo-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

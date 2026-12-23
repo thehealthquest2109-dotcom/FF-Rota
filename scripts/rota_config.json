@@ -1,0 +1,26 @@
+{
+  "foh_sheet_id": "1WpJAxt1LYv8J-F1SFiiIO8TmMkXkgyRMuyvvKvhqcUM",
+  "classes_sheet_id": "1maScZtJVzgUINdUi-dR6KQOEaC21EQKpGYrbri9zudk",
+
+  "_people": "Who appears in the app. 'sheet' is the name in column A of the FOH rota, with a full surname cut to its first letter (this file is public, so never write full names here). Role is their job label. Class teachers have view: classes and no sheet name: they see who is on the desk, the studio classes and opening times, not a shift rota. view: club (the owner) sees everything, without the cards about his own shifts. at: where someone is based if not on the desk; managers always see them, with a WhatsApp button. mgr opens on who is on now and next, today's full rota and today's classes, with the manager overview further down. Their name must match how it is written on the Classes rota.",
+  "people": [
+    {"id": "alexiya", "n": "Alexia",  "role": "Front of house", "sheet": "Alexiya D R", "at": "Treatment room"},
+    {"id": "amber",   "n": "Amber",   "role": "Front of house", "sheet": "Amber D"},
+    {"id": "anya",    "n": "Anya",    "role": "Front of house", "sheet": "Anya T"},
+    {"id": "charlie", "n": "Charlie", "role": "Front of house", "sheet": "Charlie C"},
+    {"id": "dylan",   "n": "Dylan",   "role": "Evenings",       "sheet": "Dylan H"},
+    {"id": "jemima",  "n": "Jemima",  "role": "Run Club",       "sheet": "Jemima B"},
+    {"id": "lauren",  "n": "Lauren",  "role": "Customer Care",  "sheet": "Lauren L-P"},
+    {"id": "peter",   "n": "Peter",   "role": "Manager",        "sheet": "Peter H (DM)", "mgr": true},
+    {"id": "tom",     "n": "Tom",     "role": "Keyholder",      "sheet": "Tom H"},
+    {"id": "tommy",   "n": "Tommy",   "role": "Classes", "view": "classes"},
+    {"id": "caitlin", "n": "Caitlin", "role": "Classes", "view": "classes"},
+    {"id": "aaron",   "n": "Aaron",   "role": "Owner", "view": "club", "mgr": true}
+  ],
+
+  "_ignore": "Rows in the FOH rota that are deliberately NOT shown in the app. Anyone else with shifts who is not listed above or here makes the update stop with an error, so nobody is dropped silently.",
+  "ignore": ["Matilda C", "Sophie T-B", "Ben M", "Lissy C", "Tommy S (DM)", "Aaron S (GM)", "Immy C", "..."],
+
+  "_hours": "Normal gym closing time by weekday (0=Mon). Used for a 'Close' cell. Holiday hours come from HOL inside index.html.",
+  "normal_close": {"0": "22:00", "1": "22:00", "2": "22:00", "3": "22:00", "4": "20:00", "5": "20:00", "6": "20:00"}
+}

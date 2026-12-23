@@ -1,0 +1,67 @@
+# Automatic rota updates
+
+`build_rota.py` reads the **FOH Rota 2026** and **Classes Rota 2026** Google Sheets and rewrites the rota
+into `rota.json` (locked). The GitHub Action `.github/workflows/update-rota.yml` runs it when the rota is changed (Claude triggers it) and as a weekly safety net on Mondays, and
+publishes the app. The rota is encrypted with a new key each time it changes.
+
+## One-off setup (about 10 minutes)
+
+1. Go to https://console.cloud.google.com and create a project (e.g. "FF Rota").
+2. Enable the **Google Sheets API** for it (APIs & Services > Library).
+3. IAM & Admin > Service Accounts > Create service account (name it e.g. `ff-rota-reader`). No roles needed.
+4. Open the service account > Keys > Add key > Create new key > **JSON**. A file downloads.
+5. Open both Google Sheets (FOH Rota 2026, Classes Rota 2026) > Share > paste the service account's
+   email (`...@....iam.gserviceaccount.com`) as **Viewer**.
+6. In this GitHub repo: Settings > Secrets and variables > Actions > New repository secret.
+   Name: `GOOGLE_SERVICE_ACCOUNT_JSON`. Value: the whole contents of the downloaded JSON file.
+7. Actions tab > "Update rota" > Run workflow, to test it.
+
+## How it behaves
+
+- FOH tabs named like `December 26` / `January 27` and class tabs named like `Dec Studio 26` / `Dec Pilates 26`
+  are picked up automatically, so a new month works as soon as its tab exists.
+- The app shows from the 1st of the current month to the last day in the rota.
+- A cell with only `Close` is a lock-up (not a worked shift); `Run Club` shows as Run Club.
+- Add or remove people, or change a role label, in `scripts/rota_config.json`.
+- If someone not listed in the config has a shift, the run **fails with a clear message** (you get a GitHub
+  email) rather than leaving them off. Same if the sheet layout changes (column headers not matching the dates).
+- Holiday opening hours are still the `HOL=` line in `index.html`.
+
+## Personal codes
+
+The rota in `rota.json` is encrypted. Each person has their own code, typed once per phone. Codes are not stored
+anywhere, only their locks (`staff_access.json`), so a lost code is replaced, not looked up. How it works: `seal.py`.
+
+- New starter: add them to `rota_config.json`, then `python scripts/staff_access.py add <id>`.
+- Lost code: `python scripts/staff_access.py reset <id>`.
+- Leaver: `python scripts/staff_access.py revoke <id>`. Their shifts stay on the rota. Once they have no shifts left in
+  the current month or later, take them out of `rota_config.json` (move the sheet name to `ignore`).
+
+- WhatsApp numbers: put `{"id": "07..."}` in a file outside this repo and run `python scripts/staff_access.py phones <file>`.
+  Only managers' codes can open them. Run it again after resetting a manager's code or when a number changes.
+
+Then commit to main and run the "Update rota" workflow. The change takes effect when it finishes. A phone that is
+offline keeps the last rota it saw until it is next online.
+
+## Test locally
+
+    pip install -r scripts/requirements.txt
+    GOOGLE_SERVICE_ACCOUNT_JSON="$(cat key.json)" python scripts/build_rota.py --check
+
+
+## Faster updates (optional)
+
+`sheet_trigger.gs` is a small Google Apps Script. Paste it into both rota sheets and the app
+updates within about a minute of any edit, without anyone asking. Setup steps are at the top of the file.
+
+## How the script keeps fast
+
+Each sheet is read with a single `values:batchGet` request (all wanted tabs at once), both sheets are read
+in parallel, and the workflow caches its Python packages. A run takes a few seconds of real work.
+
+## How the app stays fast and up to date
+- `index.html` is only the app. The locked rota is in `rota.json`. The phone opens on its saved copy, then fetches the latest in the background, when the app is reopened and every few minutes while it is open.
+- After changing `index.html`, raise the number in `CACHE` in `sw.js`. If the layout of `rota.json` changes, raise `FORMAT` in both `scripts/seal.py` and `index.html`: older phones then reload themselves.
+- An update that finds nothing new publishes nothing. `python scripts/build_rota.py --force` publishes anyway.
+- If an update fails, a GitHub issue opens and closes itself once an update works. Two updates at once are safe: the second starts again from the newest version.
+- Run logs are public, so scripts must never print staff names or shifts.

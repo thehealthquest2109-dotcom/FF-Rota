@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Forward Fitness Team</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#352c27">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="FF Team">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/ff-logo-192.png">
+<link rel="apple-touch-icon" href="icons/ff-logo-180.png">
+<meta name="claude:search" content="A private staff app for a premium members gym. Each team member uses their personal code to see their next shift, who is on the floor each day, gym opening and holiday hours, and any changes to their rota. Calm stone and charcoal design with a serif logo. Also called a staff rota or shift schedule app.">
+<link rel="preload" as="image" href="icons/ff-wordmark.png">
+<link rel="preload" as="font" type="font/woff2" href="fonts/cormorant.woff2" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="fonts/jost.woff2" crossorigin>
+<style>
+@font-face{font-family:'Cormorant Garamond';font-weight:400 700;font-display:swap;src:url(fonts/cormorant.woff2) format('woff2')}
+@font-face{font-family:Jost;font-weight:300 700;font-display:swap;src:url(fonts/jost.woff2) format('woff2')}
+:root{--bg:#f7f6f1;--card:#fbfaf6;--tint:#efece4;--line:#d9d3c6;--ink:#352c27;--mute:#5c5249;--soft:#463d36;--ok:#3f7d5a;--warn:#a5602a}
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:var(--bg)}
+body{font-family:Jost,system-ui,sans-serif;font-weight:400;color:var(--ink);background:var(--bg);min-height:100vh;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums;letter-spacing:.01em}
+#app{max-width:480px;margin:0 auto;padding:max(22px,env(safe-area-inset-top)) 20px max(34px,env(safe-area-inset-bottom))}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;letter-spacing:inherit}
+a{color:inherit}
+.rise{animation:rise .3s cubic-bezier(.2,.7,.2,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.d2{animation-delay:.03s}.d3{animation-delay:.06s}.d4{animation-delay:.09s}.d5{animation-delay:.12s}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<style>
+.top{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;margin-bottom:34px}
+.logo{height:44px;width:auto;display:block;grid-column:2}
+.rule{width:44px;height:1px;background:var(--ink);margin:0 auto 22px}
+.eyebrow{font-size:11px;letter-spacing:.26em;text-transform:uppercase;color:var(--soft);text-align:center;font-weight:500}
+h1{font-family:'Cormorant Garamond',serif;font-weight:400;font-size:50px;line-height:1;text-align:center;margin-top:10px;letter-spacing:-.005em}
+.sub{color:var(--soft);font-size:14px;margin-top:14px;line-height:1.6;text-align:center;font-weight:300}
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:30px}
+.onnow{margin-top:26px;background:var(--ink);color:var(--bg);padding:16px 20px 14px}
+.onnow .ons{display:flex;align-items:center;gap:12px;font-family:'Cormorant Garamond',serif;font-size:21px;line-height:1.25;font-weight:500;padding:4px 0}
+.onnow .ons i{flex:none}
+.onnow .ons b{font-weight:700}
+.onnow .nx{margin-top:4px;padding-left:18px;color:#d9d0c3;font-size:13px;font-weight:300;line-height:1.5;font-family:Jost,system-ui,sans-serif}
+.td{padding-bottom:18px}.td h2{font-size:11px;letter-spacing:.2em;text-transform:uppercase;font-weight:500;color:#d9d0c3;margin:4px 0 6px}
+.td .lt{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid rgba(255,255,255,.14);font-size:15px;font-weight:500;font-variant-numeric:tabular-nums}
+.td .lt span+span{font-weight:400;text-align:right}.td .ons+h2,.td .nx+h2{margin-top:18px}
+.tdr .tds{font-size:13px;color:var(--soft);margin:4px 0 16px}
+.wa{display:inline-flex;align-items:center;justify-content:center;gap:7px;color:inherit;text-decoration:none}
+.td .wa{flex:none;margin-left:auto;min-height:44px;padding:0 13px;border:1px solid rgba(255,255,255,.35);font:500 12px Jost,system-ui,sans-serif;letter-spacing:.04em}
+.td .lt{align-items:center}.td .lt .wa{margin-left:0}.td .lt span:first-child+.wa{margin-left:auto}.td .lt+h2{margin-top:18px}.td .lt span:nth-child(2){margin-left:auto}
+.wa.ic{color:#1f7a4d;width:44px;height:40px;margin:-12px 0 -12px -4px;vertical-align:middle}
+.cr.on .cn::after{content:"On now";margin-left:8px;font-size:11px;font-weight:600;color:var(--ok);white-space:nowrap}
+.pick button{border:1px solid var(--line);background:var(--card);padding:16px 14px;text-align:left;transition:border-color .2s,background .2s}
+.pick button:hover{border-color:var(--ink);background:#fff}
+.pick b{display:block;font-family:'Cormorant Garamond',serif;font-weight:500;font-size:23px;line-height:1.1}
+.pick small{display:block;color:var(--mute);font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;margin-top:5px}
+.banner{margin-top:26px;border:1px solid var(--warn);background:#fbf3ea;padding:14px 16px}
+.banner h4{font-size:10.5px;letter-spacing:.22em;text-transform:uppercase;color:var(--warn);font-weight:600}
+.banner p{font-size:14px;margin-top:8px;line-height:1.5}
+.banner button{margin-top:12px;font-size:11px;letter-spacing:.18em;text-transform:uppercase;font-weight:600;border-bottom:1px solid var(--ink);padding-bottom:2px}
+.hero{margin-top:26px;background:var(--ink);color:var(--bg);padding:28px 24px 24px;text-align:center}
+.tag{font-size:10.5px;letter-spacing:.28em;text-transform:uppercase;font-weight:500;color:#d6c9b6;display:inline-flex;align-items:center;gap:8px}
+.live{width:6px;height:6px;border-radius:50%;background:#86d6a8;box-shadow:0 0 0 4px rgba(134,214,168,.2)}
+.big{font-family:'Cormorant Garamond',serif;font-size:46px;font-weight:400;line-height:1.05;margin:14px 0 6px;letter-spacing:-.01em}
+.hero p{color:#d9d0c3;font-size:14px;font-weight:300}
+.hero .when{margin-top:16px;font-size:11px;letter-spacing:.2em;text-transform:uppercase;font-weight:500;color:#f1ebe0}
+.hero a.cal{display:inline-block;margin-top:18px;border:1px solid rgba(247,246,241,.4);padding:9px 16px;font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;text-decoration:none;font-weight:500}
+.hero a.cal:hover{border-color:var(--bg)}
+.wk{display:flex;align-items:center;justify-content:space-between;margin:34px 0 12px}
+.wk h2,.th h2,.hh{font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--soft);font-weight:500}
+.nav button{width:40px;height:40px;border:1px solid var(--line);margin-left:6px;font-size:15px}
+.nav button:hover:not(:disabled){border-color:var(--ink)}
+.nav button:disabled{opacity:.3;cursor:default}
+.strip{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.chip{border:1px solid var(--line);background:var(--card);padding:10px 0 9px;text-align:center;position:relative;transition:background .2s,color .2s}
+.chip span{display:block;font-size:11px;font-weight:600;color:var(--soft);letter-spacing:.14em}
+.chip b{display:block;font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:500;line-height:1.1;margin-top:1px}
+.chip i{display:block;height:4px;width:4px;border-radius:50%;margin:5px auto 0;background:transparent}
+.chip.work i{background:var(--ink)}
+.chip.sel{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.chip.sel span{color:#cfc4b4}.chip.sel.work i{background:var(--bg)}
+.chip.today::after{content:"";position:absolute;top:5px;right:5px;width:5px;height:5px;border-radius:50%;background:var(--ok)}
+.day{margin-top:18px;border:1px solid var(--line);background:var(--card);padding:22px 18px 16px}
+.day h3{font-family:'Cormorant Garamond',serif;font-weight:500;font-size:28px;line-height:1.1}
+.facts{display:grid;grid-template-columns:1fr 1fr;gap:14px 12px;margin:16px 0 20px;padding:14px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.facts small{display:block;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--soft);font-weight:600}
+.facts b{display:block;font-size:15px;font-weight:600;margin-top:3px}
+.axis{position:relative;height:14px;margin-left:0;font-size:11px;font-weight:500;color:var(--soft);margin-bottom:6px;letter-spacing:.08em}.axis span{position:absolute;transform:translateX(-50%)}
+.cls{margin-top:26px}
+.cls h2{font-family:'Cormorant Garamond',serif;font-weight:500;font-size:24px;margin:0 0 4px}
+.cls h5{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--soft);font-weight:600;margin:16px 0 2px}
+.cr{display:flex;gap:12px;align-items:baseline;padding:10px 0;border-bottom:1px solid var(--line)}
+.cr .ct{width:62px;flex:none;font-size:14px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+.cr .cn{flex:1;font-size:15px;font-weight:600;letter-spacing:.02em}
+.cr .cw{font-size:14px;font-weight:500;color:var(--soft)}
+.cr.done{opacity:.6}
+.cr .cw.me{color:var(--ink);font-weight:700}
+.cnone{font-size:13px;color:var(--mute);padding:10px 0}
+.row{margin-top:14px}
+.rh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:6px}
+.nm{font-size:14.5px;font-weight:500}
+.nm em{font-style:normal;font-size:9.5px;letter-spacing:.14em;color:var(--mute);margin-left:6px}
+.tm{font-size:12.5px;font-weight:500;color:var(--ink);text-align:right}
+.row.mine .nm{font-weight:600}
+.track{position:relative;height:12px;background:var(--tint)}
+.bar{position:absolute;top:0;bottom:0;background:#cdc3b3}
+.row.mine .bar{background:var(--ink);color:var(--bg)}
+.key{position:absolute;top:-2px;width:12px;height:16px;margin-left:-6px;background:var(--ink);transform:skewX(-12deg)}
+.row:not(.mine) .key{background:#8a7f75}
+.bar.r{background:#a9bfae;color:#27402f}
+.bar.gap{background:repeating-linear-gradient(45deg,#f3d9c2,#f3d9c2 4px,#ecc7a6 4px,#ecc7a6 8px);color:#7a4518}
+.now{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ok);z-index:2}
+.empty{color:var(--mute);font-size:14px;padding:22px 0 10px;text-align:center;font-weight:300;line-height:1.6}
+.legend{display:flex;gap:16px;margin-top:14px;font-size:10.5px;color:var(--mute);flex-wrap:wrap;letter-spacing:.06em}
+.legend i{display:inline-block;width:10px;height:10px;margin-right:6px;vertical-align:-1px}
+.cover{margin-top:14px;border:1px dashed var(--warn);padding:10px 12px;font-size:13px;color:#7a4518;line-height:1.5}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.stat{border:1px solid var(--line);background:var(--card);padding:16px 14px;text-align:center}
+.stat b{font-family:'Cormorant Garamond',serif;font-size:38px;font-weight:400;display:block;line-height:1}
+.stat span{font-size:11px;font-weight:600;letter-spacing:.2em;text-transform:uppercase;color:var(--soft);display:block;margin-top:8px}
+.times{margin-top:30px;border:1px solid var(--line);background:var(--card);padding:20px 16px 18px}
+.th{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.st{display:inline-flex;align-items:center;gap:7px;font-size:11px;font-weight:500;color:var(--mute);letter-spacing:.06em}
+.st i{width:6px;height:6px;border-radius:50%;background:#c4b9a9}
+.st.on{color:var(--ok)}.st.on i{background:var(--ok);box-shadow:0 0 0 4px rgba(63,125,90,.16)}
+.hrow{display:flex;align-items:baseline;gap:10px;padding:12px 12px;border:1px solid var(--line);margin-top:6px;background:var(--bg);font-size:13px}
+.hrow .hd{font-family:'Cormorant Garamond',serif;font-size:21px;width:78px;flex:none;line-height:1;white-space:nowrap}
+.hrow .hw,.hrow .hw2{font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;font-weight:500;color:var(--soft);flex:1}
+.hrow .hw2{font-size:13px;letter-spacing:.02em;text-transform:none;color:var(--ink)}
+.hrow .ht{font-weight:500;white-space:nowrap}
+.hrow.closed{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.hrow.closed .hw{color:#e8dfd2}.hrow.closed .ht{letter-spacing:.24em;text-transform:uppercase;font-size:11px}
+.hrow.tdy{border-color:var(--ink);box-shadow:inset 3px 0 0 var(--ink)}
+.hh{margin-top:24px}.hs{font-size:11px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);margin:6px 0 6px}
+.wish{margin-top:18px;text-align:center;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);line-height:1.8;font-weight:300}
+.quiet .rise{animation:none}
+.od{margin-top:30px;text-align:center;font-size:13px;color:var(--soft)}.od+.wk{margin-top:14px}
+.rf{grid-column:1;justify-self:start;width:40px;height:40px;border:1px solid var(--line);font-size:19px;line-height:1}
+.rf:hover{border-color:var(--ink)}
+.rf.spin{animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.card{margin-top:26px;border:1px solid var(--line);background:var(--card);padding:20px 16px 16px}
+.card h2{font-family:'Cormorant Garamond',serif;font-weight:500;font-size:24px;line-height:1.1}
+.card h2.hh{font-family:Jost,system-ui,sans-serif;font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--soft);font-weight:500}
+.card .sm{font-size:12px;color:var(--mute);margin-top:4px;line-height:1.5}
+.att{margin-top:12px;padding:10px 12px;border:1px solid var(--line);font-size:13.5px;line-height:1.5;display:flex;gap:10px;align-items:baseline}
+.att i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--ok);transform:translateY(-1px)}
+.att.warn{border-color:var(--warn);background:#fbf3ea}.att.warn i{background:var(--warn)}
+.hrs{margin-top:16px}
+.hrs .hh{margin:0 0 6px}
+.hr2{display:grid;grid-template-columns:1fr 64px 64px;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px;align-items:baseline}
+.hr2.hd{font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;font-weight:600;color:var(--soft);padding-top:0}
+.hr2 span:not(:first-child){text-align:right;font-weight:500}
+@media(max-width:360px){.logo{height:34px}.me{padding:8px 8px;letter-spacing:.06em;font-size:10px}.rf{width:36px;height:36px}.times{padding:18px 10px 16px}.hrow{padding:11px 8px;gap:6px}.hrow .hd{width:62px;font-size:19px}.hrow .hw{letter-spacing:.06em;font-size:10px;min-width:0}.hrow .ht{font-size:12px}.hrow .hw2{min-width:0}h1{font-size:44px}}
+.foot{margin-top:34px;font-size:12px;color:var(--mute);line-height:1.9;text-align:center;letter-spacing:.08em}
+.foot b{font-weight:500;color:var(--soft);letter-spacing:.2em;text-transform:uppercase;display:block;margin-bottom:2px}
+.so{text-align:center;margin-top:30px}.so button{padding:12px 16px;font-size:13px;color:var(--soft);text-decoration:underline;text-underline-offset:4px}
+.cf{margin-top:30px;display:grid;gap:10px}.cf label{font-size:11px;letter-spacing:.2em;text-transform:uppercase;font-weight:500;color:var(--soft)}
+.cf input{width:100%;min-width:0;font:inherit;font-size:20px;letter-spacing:.12em;text-transform:uppercase;padding:15px 14px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:0}
+.cf input::placeholder{color:var(--mute);opacity:.55}.cf button{background:var(--ink);color:var(--bg);padding:16px;font-size:12px;letter-spacing:.2em;text-transform:uppercase;font-weight:500}.cf button:disabled{opacity:.6}
+.cf p{color:var(--warn);font-size:14px;min-height:21px}
+</style>
+
+<script>
+const LOGO="icons/ff-wordmark.png";
+let SEALED=null; // the locked rota, from rota.json (see scripts/seal.py)
+let BAKED=null; // the rota, once a personal code has unlocked it
+const $=s=>document.querySelector(s),app=$('#app');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DN=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'],MN=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const m=t=>{const[h,x]=t.split(':');return +h*60+ +x};
+const f12=t=>{const[h,x]=t.split(':').map(Number);const s=h>=12?'pm':'am';return(h%12||12)+(x?':'+String(x).padStart(2,'0'):'')+s};
+const p2=n=>String(n).padStart(2,'0');
+const dayOf=k=>new Date(k+'T12:00:00Z');
+const keyOf=d=>d.toISOString().slice(0,10);
+const lk=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
+const dd=k=>+k.slice(8),mon=k=>MN[+k.slice(5,7)-1],dow=k=>DN[dayOf(k).getUTCDay()];
+const dur=s=>(m(s.b)-m(s.a))/60;
+const hm=x=>x>=60?Math.floor(x/60)+'h'+(x%60?' '+x%60+'m':''):x+'m';
+
+// Gym opening hours. Regular week plus holiday hours. null = closed.
+const HOL={'2026-12-24':['07:30','14:00'],'2026-12-25':null,'2026-12-26':['08:00','14:00'],'2026-12-27':['08:00','14:00'],'2026-12-28':['08:00','14:00'],'2026-12-29':['05:30','22:00'],'2026-12-30':['05:30','22:00'],'2026-12-31':['05:30','16:00'],'2027-01-01':['08:00','14:00'],'2027-01-02':['07:30','20:00'],'2027-01-03':['07:30','20:00']};
+const hr=k=>{if(k in HOL)return HOL[k];const w=dayOf(k).getUTCDay();return(w>=1&&w<=4)?['05:30','22:00']:w==5?['05:30','20:00']:['07:30','20:00']};
+const rng=h=>h?f12(h[0])+' – '+f12(h[1]):'Closed';
+
+let LAST='';
+const put=(h,quiet)=>{if(quiet===true&&h===LAST)return false;LAST=h;app.innerHTML=h;return true};
+let NOW=new Date(),nowKey,nowMin;
+const tick=()=>{NOW=new Date();nowKey=lk(NOW);nowMin=NOW.getHours()*60+NOW.getMinutes()};tick();
+let R=null,me=null,sel=nowKey,dismissed=false;
+const person=id=>R&&R.people.find(p=>p.id==id);
+const mine=k=>((R.shifts[k]||[]).filter(s=>s.id==me)).sort((a,b)=>m(a.a)-m(b.a));
+const rfBtn='<button class="rf" id="rf" aria-label="Refresh app" title="Refresh app">\u21bb</button>';
+function bindRf(){const b=$('#rf');if(!b)return;b.onclick=async()=>{b.classList.add('spin');b.disabled=true;
+ await sync();if(offline){render(true);const q=$('#rf');q.classList.remove('spin');q.disabled=false;return} // no signal: keep the saved copy
+ try{if(window.caches){for(const k of await caches.keys())await caches.delete(k)}}catch(e){}
+ try{const r=await navigator.serviceWorker.getRegistration();if(r)await r.update()}catch(e){}
+ location.reload()}}
+const logoImg='<img class="logo" alt="Forward Fitness Clubs" src="'+LOGO+'">';
+
+function mondayOf(k){const d=dayOf(k),w=(d.getUTCDay()+6)%7;return keyOf(new Date(+d-w*864e5))}
+function weekDays(k){const mo=dayOf(mondayOf(k));return[...Array(7)].map((_,i)=>keyOf(new Date(+mo+i*864e5)))}
+
+function gymStatus(){
+ const h=hr(nowKey);
+ if(h&&nowMin>=m(h[0])&&nowMin<m(h[1]))return{open:true,txt:'Open now · closes '+f12(h[1])};
+ for(let i=0;i<14;i++){const d=new Date(NOW.getFullYear(),NOW.getMonth(),NOW.getDate()+i),x=hr(lk(d));if(!x)continue;if(i==0&&nowMin>=m(x[0]))continue;return{open:false,txt:'Closed · opens '+(i==0?'today':i==1?'tomorrow':DN[d.getDay()])+' '+f12(x[0])}}
+ return{open:false,txt:'Closed'};
+}
+function nextShift(){
+ for(const k of Object.keys(R.shifts).sort()){
+  if(k<nowKey)continue;
+  for(const s of mine(k)){
+   const en=m(s.b);
+   if(k==nowKey&&en<=nowMin)continue;
+   return{k,s,live:k==nowKey&&m(s.a)<=nowMin};
+  }}
+ return null;
+}
+function rel(n){
+ if(n.live)return'Ends in '+hm(m(n.s.b)-nowMin);
+ const a=new Date(+n.k.slice(0,4),+n.k.slice(5,7)-1,dd(n.k),0,m(n.s.a)),mins=Math.round((a-NOW)/60000);
+ if(mins<1440)return'Starts in '+hm(mins);const dys=Math.round(mins/1440);return dys<2?'Starts in 1 day':'Starts in '+dys+' days';
+}
+const dayWord=k=>k==nowKey?'Today':(dayOf(k)-dayOf(nowKey)==864e5?'Tomorrow':dow(k));
+function gcal(k,s){
+ const t=x=>k.replace(/-/g,'')+'T'+x.replace(':','')+'00';
+ return'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(s.t=='k'?'Lock up at Forward Fitness':'Shift at Forward Fitness')+'&dates='+t(s.a)+'/'+t(s.t=='k'?p2(+s.a.slice(0,2))+':'+p2(+s.a.slice(3)+15):s.b)+'&ctz=Europe/London&location='+encodeURIComponent('Forward Fitness Clubs, Epsom Road, West Horsley, Surrey KT24 6DG');
+}
+// ---- what's changed since you last looked ----
+function sigNow(){const o={};for(let i=0;i<14;i++){const k=lk(new Date(NOW.getFullYear(),NOW.getMonth(),NOW.getDate()+i));const v=mine(k).filter(s=>s.t!='c').map(s=>s.a+'-'+s.b);if(v.length)o[k]=v}return o}
+function changes(){
+ if(!me)return[];let old=null;const key='ff_sig_'+me,cur=sigNow();
+ try{old=JSON.parse(localStorage.getItem(key)||'null')}catch(e){}
+ if(!old){try{localStorage.setItem(key,JSON.stringify(cur))}catch(e){}return[]}
+ const out=[],ks=[...new Set([...Object.keys(old),...Object.keys(cur)])].sort(),fmt=a=>a.map(x=>{const[p,q]=x.split('-');return p==q?'lock up '+f12(p):f12(p)+'–'+f12(q)}).join(', ');
+ for(const k of ks){const a=(old[k]||[]).join('|'),b=(cur[k]||[]).join('|');if(a==b||k<nowKey)continue;
+  const lab=dow(k).slice(0,3)+' '+dd(k)+' '+mon(k).slice(0,3);
+  out.push(!old[k]?lab+': new shift '+fmt(cur[k]):!cur[k]?lab+': shift removed ('+fmt(old[k])+')':lab+': '+fmt(old[k])+' is now '+fmt(cur[k]))}
+ return out;
+}
+function ackChanges(){try{localStorage.setItem('ff_sig_'+me,JSON.stringify(sigNow()))}catch(e){}dismissed=true;render(true)}
+
+// ---- cover check (open the link with #cover on the end) ----
+function gaps(k){
+ const h=hr(k);if(!h)return[];
+ const A=m(h[0])-15,B=m(h[1]);
+ const iv=(R.shifts[k]||[]).filter(s=>s.t=='f').map(s=>[m(s.a),m(s.b)]).sort((x,y)=>x[0]-y[0]);
+ const out=[];let c=A;
+ for(const[a,b]of iv){if(a>c)out.push([c,Math.min(a,B)]);c=Math.max(c,b);if(c>=B)break}
+ if(c<B)out.push([c,B]);
+ return out.filter(g=>g[1]-g[0]>=5);
+}
+const t12=x=>f12(p2(Math.floor(x/60))+':'+p2(x%60));
+
+// ---- who is on shift right now (front of house and Run Club, today) ----
+function onShiftNow(){
+ const all=R.shifts[nowKey]||[],today=all.filter(s=>s.t=='f'||s.t=='r');
+ const live={};
+ for(const s of today){if(m(s.a)<=nowMin&&nowMin<m(s.b)){const c=live[s.id];if(!c||m(s.b)>m(c.b))live[s.id]=s}}
+ for(const s of all)if(s.t=='k'&&m(s.a)<=nowMin&&nowMin<m(s.a)+15&&!live[s.id])live[s.id]=s;
+ const on=Object.values(live).sort((a,b)=>m(a.a)-m(b.a)||m(a.b)-m(b.b));
+ // next up: today's front-of-house shifts that start after now; everyone sharing the earliest start time
+ const fut=all.filter(s=>s.t=='f'&&m(s.a)>nowMin),first=fut.length?Math.min(...fut.map(s=>m(s.a))):null;
+ const next=[],seen={};
+ for(const s of fut)if(m(s.a)==first&&!seen[s.id]){seen[s.id]=1;next.push(s)}
+ return{on,next};
+}
+function onNowCard(){
+ const{on,next}=onShiftNow(),nm=id=>{const q=person(id);return q?q.n:id};
+ const names=next.map(s=>esc(nm(s.id))),list=names.length<2?names.join(''):names.slice(0,-1).join(', ')+' and '+names[names.length-1];
+ const nxt=next.length?list+' next from '+f12(next[0].a):'Nobody else today';
+ if(on.length)return'<div class="onnow rise d3">'+on.map(s=>'<p class="ons"><i class="live"></i><span><b>'+esc(nm(s.id))+'</b> '+(s.t=='k'?'is locking up now':'is on shift now until '+f12(s.b))+'</span></p>').join('')+'<p class="nx">'+nxt+'</p></div>';
+ const gs=gymStatus();
+ return'<div class="onnow rise d3"><p class="ons"><i class="live" style="background:#8a7f75;box-shadow:none"></i><span>No one is on shift right now</span></p><p class="nx">'+nxt+'. '+esc(gs.txt)+'</p></div>';
+}
+// ---- team week grid (everyone) and manager overview (people flagged mgr) ----
+const cf=t=>{const[h,x]=t.split(':').map(Number);return(h%12||12)+(x?':'+p2(x):'')};
+const hf=x=>(Math.round(x*100)/100)+'h';
+// manager and owner: who is on now and who follows
+function todayCard(){
+ const{on,next}=onShiftNow(),nm=id=>{if(id==me)return'You';const q=person(id);return esc(q?q.n:id)};
+ const what=s=>s.t=='k'?(s.id==me?'are':'is')+' locking up now':(s.id==me?'are':'is')+' on now until '+f12(s.b)+(s.t=='r'?' (Run Club)':'');
+ return'<div class="onnow td rise d2"><h2>On now</h2>'+(on.length?on.map(s=>'<p class="ons"><i class="live"></i><span><b>'+nm(s.id)+'</b> '+what(s)+'</span>'+wa(s.id,1)+'</p>').join(''):'<p class="ons"><i class="live" style="background:#8a7f75;box-shadow:none"></i><span>No one is on shift right now</span></p><p class="nx">'+esc(gymStatus().txt)+'</p>')+
+ '<h2>Followed by</h2>'+(next.length?next.map(s=>'<div class="lt"><span>'+nm(s.id)+'</span><span>'+f12(s.a)+' \u2013 '+f12(s.b)+'</span>'+wa(s.id,1)+'</div>').join(''):'<p class="nx">Nobody else today</p>')+
+ // team members based elsewhere in the building, so not on the desk rota
+ R.people.filter(q=>q.at&&q.id!=me).map(q=>'<h2>'+esc(q.at)+'</h2><div class="lt at"><span>'+esc(q.n)+'</span>'+wa(q.id,1)+'</div>').join('')+'</div>';
+}
+function mgrCard(wd){
+ const lab=k=>dow(k).slice(0,3)+' '+dd(k)+' '+mon(k).slice(0,3),probs=[];
+ for(let i=0;i<14;i++){
+  const k=lk(new Date(NOW.getFullYear(),NOW.getMonth(),NOW.getDate()+i));if(k>R.to)break;
+  let g=gaps(k);if(i==0)g=g.filter(x=>x[1]>nowMin).map(x=>[Math.max(x[0],nowMin),x[1]]).filter(x=>x[1]-x[0]>=5);
+  if(g.length)probs.push(lab(k)+': nobody on the front desk '+g.map(x=>t12(x[0])+'\u2013'+t12(x[1])).join(', '));
+ }
+ const ahead=Math.round((dayOf(R.to)-dayOf(nowKey))/864e5);
+ const att=probs.length?probs.map(x=>'<div class="att warn"><i></i><span>'+esc(x)+'</span></div>').join(''):'<div class="att"><i></i><span>Front desk is covered for every open hour for the next '+Math.min(14,ahead+1)+' days.</span></div>';
+ const horizon='<div class="att '+(ahead<7?'warn':'')+'"><i></i><span>Rota published until '+lab(R.to)+' ('+(ahead<0?'already ended':ahead==0?'today':ahead+' day'+(ahead==1?'':'s')+' ahead')+').'+(ahead<7?' Add the next month to the sheet and it will appear here.':'')+'</span></div>';
+ const mk=nowKey.slice(0,7),mo={},wk={};
+ for(const k of Object.keys(R.shifts))for(const s of R.shifts[k]){if(s.t=='k')continue;const d=dur(s);if(k.startsWith(mk))mo[s.id]=(mo[s.id]||0)+d;if(wd.includes(k))wk[s.id]=(wk[s.id]||0)+d}
+ const hrows=R.people.filter(q=>mo[q.id]||wk[q.id]).map(q=>'<div class="hr2"><span>'+esc(q.n)+'</span><span>'+(wk[q.id]?hf(wk[q.id]):'\u2013')+'</span><span>'+(mo[q.id]?hf(mo[q.id]):'\u2013')+'</span></div>').join('');
+ const tot=o=>Object.values(o).reduce((a,b)=>a+b,0);
+ return'<div class="card rise d3" id="mgr"><h2>Manager overview</h2><p class="sm">Only managers and the owner see this.</p>'+att+horizon+'<div class="hrs"><h2 class="hh">Hours rostered</h2><div class="hr2 hd"><span>Name</span><span>Week</span><span>'+MN[+mk.slice(5)-1].slice(0,3)+'</span></div>'+hrows+'<div class="hr2" style="font-weight:600"><span>Total</span><span>'+hf(tot(wk))+'</span><span>'+hf(tot(mo))+'</span></div></div></div>';
+}
+// ---- personal codes: the rota is encrypted in this page and each person's code opens it as them ----
+const unb=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),b6=b=>btoa(String.fromCharCode(...new Uint8Array(b)));
+async function codeKey(code){
+ const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(code.toUpperCase().replace(/[^A-Z0-9]/g,'')),'PBKDF2',false,['deriveBits']);
+ return b6(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:unb(SEALED.salt),iterations:SEALED.iter},k,256));
+}
+// rota.json keeps each shift and class as a short string; this turns them back into the full rota
+function unpack(d){
+ const t=x=>x.slice(0,2)+':'+x.slice(2),each=(o,f)=>Object.fromEntries(Object.entries(o).map(([k,v])=>[k,v.map(f)]));
+ return{people:d.people,from:d.from,to:d.to,updated:d.updated,
+  shifts:each(d.s,x=>({t:x[0],a:t(x.slice(1,5)),b:t(x.slice(5,9)),id:d.ids[+x.slice(9)]})),
+  classes:each(d.c,x=>{const[n,by]=x.slice(9).split('.');return{d:x[0]=='s'?'studio':'pilates',a:t(x.slice(1,5)),b:t(x.slice(5,9)),n:d.names[+n],by:d.names[+by]}})};
+}
+async function unlock(kek){
+ const S=crypto.subtle,k=await S.importKey('raw',unb(kek),'AES-GCM',false,['decrypt']);
+ for(const w of SEALED.who){
+  let pk;try{pk=await S.decrypt({name:'AES-GCM',iv:unb(w.iv)},k,unb(w.p))}catch(e){continue}
+  const priv=await S.importKey('pkcs8',pk,{name:'RSA-OAEP',hash:'SHA-256'},false,['decrypt']);
+  const got=JSON.parse(new TextDecoder().decode(await S.decrypt({name:'RSA-OAEP'},priv,unb(w.k))));
+  const dk=await S.importKey('raw',unb(got.k),'AES-GCM',false,['decrypt']);
+  BAKED=unpack(JSON.parse(new TextDecoder().decode(await S.decrypt({name:'AES-GCM',iv:unb(SEALED.iv)},dk,unb(SEALED.data)))));
+  TEL={};if(w.c&&SEALED.tel)try{ // phone numbers: only managers' locks carry the key
+   const ck=await S.importKey('raw',await S.decrypt({name:'RSA-OAEP'},priv,unb(w.c)),'AES-GCM',false,['decrypt']);
+   TEL=JSON.parse(new TextDecoder().decode(await S.decrypt({name:'AES-GCM',iv:unb(SEALED.tel.iv)},ck,unb(SEALED.tel.data))));
+  }catch(e){}
+  R=BAKED;me=got.id;return true;
+ }
+ return false;
+}
+let stopped=false,TEL={};
+const waIcon='<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>';
+// opens a WhatsApp chat with that person; nothing is shown for yourself or anyone without a number
+const wa=(id,label)=>{if(id==me||!TEL[id])return'';const q=person(id);return'<a class="wa'+(label?'':' ic')+'" href="https://wa.me/'+encodeURIComponent(TEL[id])+'" target="_blank" rel="noopener" aria-label="Message '+esc(q?q.n:id)+' on WhatsApp">'+waIcon+(label?'<span>WhatsApp</span>':'')+'</a>'};
+function codeScreen(quiet){
+ if(!put('<div class="top rise">'+rfBtn+logoImg+'</div><div class="rule rise d1"></div><p class="eyebrow rise d1">Team</p><h1 class="rise d2">Welcome.</h1><p class="sub rise d3">'+(stopped?'Your code no longer works.<br>Ask Peter if you need a new one.':'Enter your personal code.<br>You only need to do this once on this phone.')+'</p>'+
+ '<form id="cf" class="cf rise d4"><label for="code">Personal code</label><input id="code" type="text" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="16" placeholder="XXXXX-XXXXX"><button type="submit">Open my rota</button><p id="cmsg" role="alert"></p></form>'+footer(),quiet))return;
+ bindRf();
+ $('#cf').onsubmit=async e=>{e.preventDefault();const i=$('#code'),b=$('#cf button'),msg=$('#cmsg');
+  if(!i.value.trim()){msg.textContent='Type the code Peter gave you.';return}
+  b.disabled=true;b.textContent='Checking\u2026';msg.textContent='';
+  if(!SEALED)await sync();
+  if(!SEALED){b.disabled=false;b.textContent='Open my rota';msg.textContent='No signal. Connect to the internet and try again.';return}
+  let ok=false,kek;try{kek=await codeKey(i.value);ok=await unlock(kek)}catch(x){}
+  if(ok){try{localStorage.setItem('ff_key',kek)}catch(x){}i.blur();stopped=false;sel=nowKey;dismissed=false;render();scrollTo(0,0)}
+  else{b.disabled=false;b.textContent='Open my rota';msg.textContent='That code is not right. Check it and try again.'}};
+}
+function signOut(){
+ if(!confirm('Sign out on this phone? You will need your code to get back in.'))return;
+ try{localStorage.removeItem('ff_key');localStorage.removeItem('ff_sig_'+me);localStorage.removeItem(SAVED)}catch(e){}
+ R=BAKED=me=null;TEL={};dismissed=false;render();
+}
+// ---- getting the rota: open on the copy saved on this phone, then fetch the latest behind the scenes ----
+const SAVED='ff_rota',FORMAT=2;
+let offline=false,syncing=null,lastSync=0;
+const stored=n=>{try{return localStorage.getItem(n)}catch(e){return null}};
+function sync(){return syncing||(syncing=fetchRota().finally(()=>{syncing=null}))}
+async function fetchRota(){ // true if a newer rota arrived
+ const stop=new AbortController(),timer=setTimeout(()=>stop.abort(),15000);let raw,next;
+ try{const r=await fetch('rota.json?t='+Date.now(),{cache:'no-store',signal:stop.signal});if(!r.ok)throw 0;raw=await r.text();next=JSON.parse(raw);if(!next.who||!next.data)throw 0}
+ catch(e){offline=true;return false}finally{clearTimeout(timer)}
+ offline=false;lastSync=Date.now();
+ if(next.v!==FORMAT){ // this phone has an older copy of the app: fetch the new one, once
+  try{if(!sessionStorage.ff_new){sessionStorage.ff_new=1;for(const k of await caches.keys())await caches.delete(k);location.reload()}}catch(e){}return false}
+ if(SEALED&&next.iv==SEALED.iv)return false;
+ const old=SEALED,k=stored('ff_key');SEALED=next;
+ if(k){let ok;try{ok=await unlock(k)}catch(e){SEALED=old;return false}
+  if(!ok&&stored('ff_key')==k){stopped=true;R=BAKED=me=null;TEL={};try{localStorage.removeItem('ff_key')}catch(e){}}}
+ try{localStorage.setItem(SAVED,raw)}catch(e){}
+ return true;
+}
+async function start(){
+ const k=stored('ff_key');
+ try{const o=JSON.parse(stored(SAVED));if(o&&o.v===FORMAT)SEALED=o}catch(e){}
+ if(k&&SEALED)try{if(!await unlock(k))SEALED=null}catch(e){SEALED=null}
+ if(R||!k)render();
+ const fresh=await sync();
+ if(!R&&k&&!stopped)return waiting();
+ if(fresh&&(R||stopped))render(!stopped);else if(offline&&R)render(true);
+}
+function waiting(){ // signed in, but nothing saved on this phone yet and no signal
+ put('<div class="top">'+rfBtn+logoImg+'</div><div class="rule"></div><h1>No signal.</h1><p class="sub">Your rota will open as soon as this phone is online.</p>');
+ $('#rf').onclick=()=>location.reload();
+}
+addEventListener('online',()=>{if(!R&&stored('ff_key'))location.reload();else update()});
+async function update(){if(await sync()&&(R||stopped))render(!stopped)}
+function footer(){
+ let up='';if(R&&R.updated){const mins=Math.max(0,Math.round((Date.now()-new Date(R.updated))/60000));up='Rota updated '+(mins<2?'just now':mins<60?mins+' minutes ago':mins<1440?Math.round(mins/60)+' hours ago':Math.round(mins/1440)+' days ago')}
+ return'<p class="foot rise d5"><b>forwardfitnessclubs.com</b>Epsom Road, West Horsley, Surrey KT24 6DG'+(up?'<br>'+up:'')+(offline&&R?'<br>No signal. This is the last copy saved on this phone.':'')+'<br>Names and times only. Pay is never shown here.</p>';
+}
+
+function render(quiet){
+ app.className=quiet===true?'quiet':'';
+ if(!R||!person(me))return codeScreen(quiet);
+ tick();
+ const p=person(me),h=NOW.getHours(),g=h<12?'Good morning':h<18?'Good afternoon':'Good evening';
+ const days=Object.keys(R.shifts).sort(),first=days[0]||nowKey,last=days[days.length-1]||nowKey;
+ if(sel<first)sel=first;if(sel>last)sel=last;
+ const wd=weekDays(sel),ns=nextShift();
+ const hrs=wd.reduce((a,k)=>a+mine(k).filter(s=>s.t!='c').reduce((b,s)=>b+dur(s),0),0);
+ const nsh=wd.filter(k=>mine(k).some(s=>s.t=='f'||s.t=='r')).length;
+ const prevOK=wd[0]>mondayOf(first),nextOK=wd[6]<last;
+ const ch=dismissed?[]:changes();
+ const banner=ch.length?'<div class="banner rise"><h4>Your rota has changed</h4>'+ch.slice(0,5).map(c=>'<p>'+esc(c)+'</p>').join('')+(ch.length>5?'<p>and '+(ch.length-5)+' more</p>':'')+'<button id="ack">Understood</button></div>':'';
+ let hero;
+ if(ns){const s=ns.s;hero='<div class="hero rise d2"><span class="tag">'+(ns.live?'<i class="live"></i>On shift now':'Your next shift')+'</span><div class="big">'+(s.t=='k'?'Lock up · '+f12(s.a):f12(s.a)+' – '+f12(s.b))+'</div><p>'+(ns.live?'Today':dayWord(ns.k))+', '+dow(ns.k).slice(0,3)+' '+dd(ns.k)+' '+mon(ns.k).slice(0,3)+(s.t=='r'?' · Run Club':'')+'</p><div class="when">'+rel(ns)+(s.t=='k'?'':' · '+hm(Math.round(dur(s)*60)))+'</div>'+(ns.live?'':'<a class="cal" target="_blank" rel="noopener" href="'+gcal(ns.k,s)+'">Add to calendar</a>')+'</div>'}
+ else hero='<div class="hero rise d2"><span class="tag">Your next shift</span><div class="big">Nothing yet</div><p>No upcoming shifts on the rota.</p></div>';
+ const cv=!!p.view,so=p.view=='classes',teach=k=>((R.classes||{})[k]||[]).some(c=>(!so||c.d=='studio')&&(c.by||'').toLowerCase()==p.n.toLowerCase());
+ const chips=wd.map((k,i)=>{const w=cv?teach(k):mine(k).some(s=>s.t!='c');return'<button class="chip '+(w?'work':'')+' '+(k==sel?'sel':'')+' '+(k==nowKey?'today':'')+'" data-k="'+k+'" aria-pressed="'+(k==sel)+'" aria-label="'+dow(k)+' '+dd(k)+' '+mon(k)+(w?(cv?', you are teaching':', you are working'):'')+(k==nowKey?', today':'')+'"><span>'+'MTWTFSS'[i]+'</span><b>'+dd(k)+'</b><i></i></button>'}).join('');
+ const all=R.shifts[sel]||[],foh=all.filter(s=>s.t=='f').sort((a,b)=>m(a.a)-m(b.a));
+ const hh=hr(sel),cl=hh?hh[1]:'20:00',f0=foh[0];
+ const closer=foh.filter(s=>m(s.b)>=m(cl)-1).sort((a,b)=>m(b.a)-m(a.a))[0]||foh.slice().sort((a,b)=>m(b.b)-m(a.b))[0];
+ const nm=id=>{const q=person(id);return q?q.n:id};
+ const lock=all.find(s=>s.t=='k');
+ const A=300,B=1350,pc=x=>((x-A)/(B-A)*100).toFixed(2);
+ const showCover=location.hash=='#cover',gp=showCover?gaps(sel):[];
+ const rowsFor=(all,k,meFirst)=>{
+ const ids=[...new Set(all.map(s=>s.id))].sort((a,b)=>(meFirst?(a==me?-1:b==me?1:0):0)||(Math.min(...all.filter(s=>s.id==a).map(s=>m(s.a)))-Math.min(...all.filter(s=>s.id==b).map(s=>m(s.a)))));
+ const tms=id=>all.filter(s=>s.id==id).sort((a,b)=>m(a.a)-m(b.a)).map(s=>s.t=='k'?'Lock up '+f12(s.a):f12(s.a)+'–'+f12(s.b)+(s.t=='r'?' Run Club':'')).join('  ·  ');
+ const nowLine=k==nowKey&&nowMin>=A&&nowMin<=B?'<div class="now" style="left:'+pc(nowMin)+'%"></div>':'';
+ return ids.map(id=>'<div class="row '+(id==me?'mine':'')+'"><div class="rh"><span class="nm">'+(id==me?'You':esc(nm(id)))+wa(id)+'</span><span class="tm">'+tms(id)+'</span></div><div class="track">'+all.filter(s=>s.id==id).map(s=>(s.t=='k'?'<div class="key" style="left:'+pc(m(s.a))+'%"></div>':'<div class="bar '+(s.t=='r'?'r':'')+'" style="left:'+pc(m(s.a))+'%;width:'+(pc(m(s.b))-pc(m(s.a)))+'%"></div>')).join('')+nowLine+'</div></div>').join('');
+ };
+ const rows=rowsFor(all,sel,!p.mgr);
+ const gapRow=gp.length?'<div class="row"><div class="rh"><span class="nm" style="color:var(--warn)">Gap</span><span class="tm">'+gp.map(x=>t12(x[0])+'–'+t12(x[1])).join('  ·  ')+'</span></div><div class="track">'+gp.map(x=>'<div class="bar gap" style="left:'+pc(x[0])+'%;width:'+(pc(x[1])-pc(x[0]))+'%"></div>').join('')+'</div></div>':'';
+ const axis='<div class="axis">'+[[6,'6am'],[9,'9am'],[12,'12pm'],[15,'3pm'],[18,'6pm'],[21,'9pm']].map(x=>'<span style="left:'+pc(x[0]*60)+'%">'+x[1]+'</span>').join('')+'</div>';
+ const legend=k=>'<div class="legend">'+(cv?'':'<span><i style="background:var(--ink)"></i>You</span>')+'<span><i style="background:#cdc3b3"></i>Team</span>'+(k==nowKey?'<span><i style="background:var(--ok)"></i>Now</span>':'')+'</div>';
+ const tdAll=R.shifts[nowKey]||[];
+ const tdRota='<div class="day tdr rise d3"><h3>Today\u2019s FOH rota</h3><p class="tds">'+dow(nowKey)+' '+dd(nowKey)+' '+mon(nowKey)+(hr(nowKey)?' \u00b7 open '+rng(hr(nowKey)):'')+'</p>'+(tdAll.length&&hr(nowKey)!==null?axis+rowsFor(tdAll,nowKey,false)+legend(nowKey):'<div class="empty">'+(hr(nowKey)===null?'The gym is closed today.':'Nothing rostered for today yet.')+'</div>')+'</div>';
+ const dayHtml='<div class="day rise d4"><h3>'+dow(sel)+' '+dd(sel)+' '+mon(sel)+'</h3>'+(all.length&&hh?
+  '<div class="facts"><div><small>Gym hours</small><b>'+rng(hh)+'</b></div><div><small>On shift</small><b>'+new Set(foh.map(s=>s.id)).size+' '+(new Set(foh.map(s=>s.id)).size==1?'person':'people')+'</b></div>'+(f0?'<div><small>First in</small><b>'+esc(nm(f0.id))+' · '+f12(f0.a)+'</b></div>':'')+(closer?'<div><small>Closing</small><b>'+esc(nm(closer.id))+' · '+f12(closer.b)+'</b></div>':'')+(lock?'<div><small>Lock up</small><b>'+esc(nm(lock.id))+' · '+f12(lock.a)+'</b></div>':'')+'</div>'+
+  axis+rows+gapRow+legend(sel)+
+  (showCover?'<div class="cover">'+(gp.length?'Cover gaps: '+gp.map(x=>t12(x[0])+' to '+t12(x[1])).join(', '):'Front desk is covered for the whole day.')+'</div>':'')
+  :'<div class="empty">'+(hh===null?'The gym is closed on this day.'+(sel=='2026-12-25'?'<br>Merry Christmas.':''):'Nothing rostered for this day yet.')+'</div>')+'</div>';
+ const holKeys=Object.keys(HOL).sort(),holLive=nowKey<=holKeys[holKeys.length-1];
+ const hol=holKeys.map(k=>{const x=HOL[k];return'<div class="hrow '+(x?'':'closed')+' '+(k==nowKey?'tdy':'')+'"><span class="hd">'+dd(k)+' '+mon(k).slice(0,3)+'</span><span class="hw">'+dow(k)+'</span><span class="ht">'+(x?rng(x):'Closed')+'</span></div>'}).join('');
+
+ const myName=p.n.split(' ')[0].toLowerCase();
+ const title=s=>esc(s.toLowerCase().replace(/\b[a-z]/g,c=>c.toUpperCase()).replace(' Int/adv',' Int/Adv'));
+ const clsFor=k=>{
+  const cs=((R.classes&&R.classes[k])||[]).filter(c=>!so||c.d=='studio');
+  const crow=c=>'<div class="cr '+(k==nowKey&&m(c.b)<=nowMin?'done':p.mgr&&k==nowKey&&m(c.a)<=nowMin?'on':'')+'"><span class="ct">'+f12(c.a)+'</span><span class="cn">'+title(c.n)+'</span><span class="cw '+((c.by||'').toLowerCase()==myName?'me':'')+'">'+esc(c.by||'')+'</span></div>';
+  const dept=(d,l)=>{const x=cs.filter(c=>c.d==d);return x.length?(l?'<h5>'+l+'</h5>':'')+x.map(crow).join(''):''};
+  return'<div class="cls rise d4"><h2>'+(so?'Studio classes':k==nowKey?'Classes today':'Classes')+' <span style="font-weight:400;opacity:.7">('+dow(k).slice(0,3)+' '+k.slice(8)+'/'+k.slice(5,7)+'/'+k.slice(2,4)+')</span></h2>'+(cs.length?dept('studio',so?'':'Studio')+dept('pilates','Pilates'):'<p class="cnone">'+(hr(k)===null?'The gym is closed on this day.':'No classes on this day.')+'</p>')+'</div>';
+ };
+ const gs=gymStatus();
+ const times='<div class="times rise d5"><div class="th"><h2>Opening times</h2><span class="st '+(gs.open?'on':'')+'"><i></i>'+gs.txt+'</span></div><div class="hrow"><span class="hw2">Monday – Thursday</span><span class="ht">5:30am – 10pm</span></div><div class="hrow"><span class="hw2">Friday</span><span class="ht">5:30am – 8pm</span></div><div class="hrow"><span class="hw2">Saturday – Sunday</span><span class="ht">7:30am – 8pm</span></div>'+(holLive?'<h2 class="hh">Holiday opening times</h2><p class="hs">Thursday 24 December – Sunday 3 January</p>'+hol+'<p class="wish">Wishing all our members<br>a happy Christmas and a healthy New Year</p>':'')+'</div>';
+ const wkTitle=dd(wd[0])+' '+(mon(wd[0])==mon(wd[6])?'':mon(wd[0]).slice(0,3)+' ')+'– '+dd(wd[6])+' '+mon(wd[6]);
+ const mgr=p.mgr?mgrCard(wd):'';
+ if(!put('<div class="top rise">'+rfBtn+logoImg+'</div><div class="rule rise d1"></div><p class="eyebrow rise d1">'+g+'</p><h1 class="rise d2">'+esc(p.n)+'.</h1>'+banner+(cv?'':hero)+(p.mgr?todayCard()+tdRota+clsFor(nowKey)+'<p class="od rise d4">Tap a day to see who is working and the classes</p>':onNowCard())+
+  '<div class="wk rise d3"><h2>'+wkTitle+'</h2><div class="nav"><button id="pv" '+(prevOK?'':'disabled')+' aria-label="Previous week">‹</button><button id="nx" '+(nextOK?'':'disabled')+' aria-label="Next week">›</button></div></div><div class="strip rise d3">'+chips+'</div>'+(p.mgr&&sel==nowKey?'':(so?'':dayHtml)+clsFor(sel))+
+  (cv?'':'<div class="stats rise d4"><div class="stat"><b>'+(hrs%1?hrs.toFixed(2).replace(/0$/,''):hrs)+'</b><span>Hours this week</span></div><div class="stat"><b>'+nsh+'</b><span>Shifts this week</span></div></div>')+times+mgr+'<p class="so"><button id="sw">Sign out on this phone</button></p>'+footer(),quiet))return;
+ bindRf();
+ $('#sw').onclick=signOut;
+ app.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{sel=b.dataset.k;render(true)});
+ $('#pv').onclick=()=>{sel=keyOf(new Date(+dayOf(wd[0])-7*864e5));render(true)};
+ $('#nx').onclick=()=>{sel=keyOf(new Date(+dayOf(wd[0])+7*864e5));render(true)};
+ const ak=$('#ack');if(ak)ak.onclick=ackChanges;
+}
+
+// ---- data: show the saved copy instantly, then refresh from the latest rota ----
+let lastKey=nowKey;
+function refresh(){if(document.activeElement&&document.activeElement.tagName=='INPUT')return;tick();if(nowKey!=lastKey){lastKey=nowKey;sel=nowKey}if(R||!stored('ff_key'))render(true);if(Date.now()-lastSync>240000)update()}
+start();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(Date.now()-lastSync>20000)lastSync=0;refresh()}});
+setInterval(()=>{if(!document.hidden)refresh()},60000);
+addEventListener('hashchange',()=>render(true));
+</script>
+<script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}</script>
+</body>
+</html>
