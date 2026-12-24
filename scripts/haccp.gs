@@ -5,6 +5,7 @@
  *
  * Each person's app holds its own pass, made from SECRET. It fixes the name written in the sheet and whether
  * the check goes to the test copy or the real sheet, so moving from test to live needs no change here.
+ * It also starts the next day's tab in the real sheet once someone has filled anything in today (tomorrow(), on a timer).
  * Every check is written to that day's tab. If there is no tab yet, a clean one is made from the template.
  */
 const SECRET = 'PASTE_SECRET';
@@ -120,13 +121,46 @@ function findTab(ss, day) {
   return ss.getSheets().find(s => re.test(s.getName().trim())) || null;
 }
 
+function setDate(tab, day) {
+  const want = Utilities.formatDate(noon(day), ZONE, 'EEEE d MMMM yyyy');
+  if (tab.getRange('B2').getDisplayValue().trim() !== want) { tab.getRange('B2').setValue(day); SpreadsheetApp.flush(); }
+}
+
+function noon(day) { const [y, m, d] = day.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d, 12)); }
+
+/** Every 5 minutes: once anything is filled in on today's tab, make the tab for the next day the gym is open. Once a day. */
+function tomorrow() {
+  const today = Utilities.formatDate(new Date(), ZONE, 'yyyy-MM-dd'), props = PropertiesService.getScriptProperties();
+  if (props.getProperty('started') === today) return;
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) return;   // busy: the next run does it
+  try {
+    const tab = findTab(book('live', today, false), today);
+    if (!tab || !started(tab)) return;
+    for (let n = 1; n <= 7; n++) {
+      const day = Utilities.formatDate(new Date(noon(today).getTime() + n * 864e5), ZONE, 'yyyy-MM-dd'), ss = book('live', day, true);
+      if (findTab(ss, day)) break;     // already there: leave it alone
+      const next = newTab(ss, day);
+      setDate(next, day);
+      if (next.getRange('I2').getDisplayValue().trim() !== 'Closed') break;
+      ss.deleteSheet(next);            // closed that day (the holiday list in the template), so try the day after
+    }
+    props.setProperty('started', today);
+  } finally { lock.releaseLock(); }
+}
+
+/** Has anyone filled anything in? Looks only at boxes staff fill in, and works on the older layout too. */
+function started(tab) {
+  const v = tab.getRange(AREA).getDisplayValues(), any = (r1, r2, c1, c2) => v.slice(r1 - 1, r2).some(row => row.slice(c1, c2 + 1).some(x => x.trim()));
+  return any(7, 8, 1, 5) || any(7, 13, 8, 10) || any(13, 17, 1, 5) || any(25, 25, 1, 5) || any(30, 34, 3, 5);
+}
+
 /** Puts the right date and opening hours on the tab. The sheet works out the toilet check times from them. */
 function setDay(tab, day, hours, keys) {
   if (!Array.isArray(hours) || hours.length !== 2 || !hours.every(h => /^\d\d:\d\d$/.test(h))) throw plain('Update the app and try again.');
   read(tab);   // stops here if this is not the layout we know
   const short = h => h.replace(/^0/, ''), shown = k => tab.getRange(k).getDisplayValue().trim();
-  const [y, m, d] = day.split('-').map(Number), want = Utilities.formatDate(new Date(Date.UTC(y, m - 1, d, 12)), ZONE, 'EEEE d MMMM yyyy');
-  if (shown('B2') !== want) { tab.getRange('B2').setValue(day); SpreadsheetApp.flush(); }
+  setDate(tab, day);
   ['I2', 'J2'].forEach((k, i) => { if (short(shown(k)) !== short(hours[i])) tab.getRange(k).setValue(hours[i]); });
   SpreadsheetApp.flush();
   const open = +hours[0].slice(0, 2) * 60 + +hours[0].slice(3);
@@ -140,8 +174,9 @@ function newTab(ss, day) {
   const [, mm, dd] = day.split('-');
   const tab = SpreadsheetApp.openById(TEMPLATE_SHEET).getSheetByName('TEMPLATE').copyTo(ss);
   tab.setName(dd + '/' + mm);
+  const tpl = ss.getSheets().findIndex(s => s.getName() === 'TEMPLATE');
   ss.setActiveSheet(tab);
-  ss.moveActiveSheet(Math.min(2, ss.getSheets().length));   // newest day first, after How to Use
+  ss.moveActiveSheet(Math.min(tpl < 0 ? 2 : tpl + 2, ss.getSheets().length));   // newest day first, after How to Use and TEMPLATE
   return tab;
 }
 
@@ -159,9 +194,11 @@ function book(mode, day, make) {
   return SpreadsheetApp.openById(copy.getId());
 }
 
-/** Run this once after pasting: it asks for permission and says whether everything can be reached. */
+/** Run this once after pasting: it asks for permission, turns on the timer for the next day's tab, and says whether everything can be reached. */
 function setup() {
   SpreadsheetApp.openById(TEMPLATE_SHEET).getSheetByName('TEMPLATE').getName();
   DriveApp.getFolderById(FOLDER).getName();
-  console.log('All good. Test copy found: ' + SpreadsheetApp.openById(TEST_SHEET).getName());
+  ScriptApp.getProjectTriggers().forEach(t => ScriptApp.deleteTrigger(t));
+  ScriptApp.newTrigger('tomorrow').timeBased().everyMinutes(5).create();
+  console.log('All good. The next day\'s tab will start by itself. Test copy found: ' + SpreadsheetApp.openById(TEST_SHEET).getName());
 }

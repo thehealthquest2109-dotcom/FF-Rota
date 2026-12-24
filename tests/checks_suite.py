@@ -90,6 +90,17 @@ async def main():
     # live mode: that month's real sheet, whatever style its name is in, or a new one from the template
     srv("/reset"); c,p,_=await page(b,"2027-01-04T05:45:00","tom","checks_live.json"); await p.click("#hcgo"); await settle(p); await open_(p,"bins"); await p.click("#hcall"); await send(p); d=json.loads(srv("/dump")); new=[x for x in d.values() if x["name"]=="FF HACCP - January 2027"]
     ok(len(new)==1 and new[0]["editors"]==["r"] and any(t["name"]=="04/01" and t["v"]["B13"]=="Y" for t in new[0]["tabs"]) and len(d["TEST"]["tabs"])==1,"new month made in live mode"); ok("Test." not in await p.inner_text("#app"),"no test notice when live"); await c.close()
+    # the next day's tab starts once today has something in it, skips closed days, crosses into a new month, and never repeats or overwrites
+    D,J="FF HACCP - December 2026","FF HACCP - January 2027"
+    names=lambda b=D:[t["name"] for t in json.loads(srv("/dump")).get(b,{"tabs":[]})["tabs"]]
+    srv("/reset"); srv("/month",D); clock("2026-12-22T06:00:00"); srv("/timer"); ok(names()==["How to Use","TEMPLATE"],"no tab today: nothing made")
+    srv("/set",{"book":D,"tab":"22/12","cells":{}}); srv("/timer"); ok("23/12" not in names(),"today still empty: nothing made")
+    srv("/set",{"book":D,"tab":"22/12","cells":{"B7":5.1}}); srv("/timer"); srv("/timer"); ok(names()==["How to Use","TEMPLATE","23/12","22/12"],f"tomorrow made once, in place {names()}")
+    v=tab("23/12",D)["v"]; ok(v["B2"]=="Wednesday 23 December 2026" and v["H15"]=="21:30" and "B7" not in v,"tomorrow is dated and blank")
+    srv("/set",{"book":D,"tab":"23/12","cells":{"I7":"Y"}}); srv("/set",{"book":D,"tab":"24/12","cells":{"B7":4}}); clock("2026-12-23T06:00:00"); srv("/timer"); ok(tab("24/12",D)["v"]["B7"]==4 and names().count("24/12")==1,"one already there is left alone")
+    clock("2026-12-24T08:00:00"); srv("/timer"); ok("26/12" in names() and "25/12" not in names(),f"Christmas Day skipped {names()}")
+    srv("/set",{"book":D,"tab":"31/12","cells":{"B13":"Y"}}); clock("2026-12-31T06:00:00"); srv("/timer"); d=json.loads(srv("/dump")); new=[x for x in d.values() if x["name"]==J]; ok(len(new)==1 and any(t["name"]=="01/01" for t in new[0]["tabs"]),"new month started from the template")
+    ok(json.loads(srv("/setup"))==[{"f":"tomorrow","n":5}],"setup run twice leaves one timer")
     # the script itself refuses what it should
     clock("2026-12-21T12:00:00"); s=lambda cells,**k:direct(op="save",day=k.pop("day","2026-12-21"),cells=cells,seen={},at="2026-12-21T12:00:00Z",uid=str(cells)+str(k),**{"hours":["05:30","22:00"],**k})
     for label,r in (("wrong pass",s({"B13":"Y"},**{"pass":"x"})),("someone else's name",s({"B13":"Y"},name="Peter")),("test pass used on live",s({"B13":"Y"},mode="live")),("old day",s({"B13":"Y"},day="2026-12-10")),("heading cell",s({"A1":"x"})),("formula in a yes/no",s({"B13":"=1"})),("text as a number",s({"B7":"5"})),("nothing",s({})),("no hours",s({"B13":"Y"},hours=None)),("hours that do not fit the row",s({"I15":"Y"},hours=["07:30","14:00"]))): ok(not r["ok"],f"should refuse: {label}")
