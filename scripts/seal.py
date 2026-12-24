@@ -8,6 +8,7 @@ How it works
   So the GitHub Action needs no codes, and removing someone from staff_access.json shuts them out
   from the next update onwards.
 """
+import datetime as dt
 import base64, hmac, json, os, re, secrets
 
 from cryptography.hazmat.primitives import hashes, serialization as ser
@@ -83,7 +84,8 @@ def pass_for(secret, pid, name, mode):
 
 def seal_checks(acc, link, names):
     """Turn on the HACCP checks for some people. link: {"url", "secret", "mode"}; no url means practice only.
-    mode is "test" (the test copy) or "live". names: {id: name}. Everyone else loses them."""
+    mode is "test" (the test copy) or "live". names: {id: name}. Everyone else loses them.
+    link may also have "from": {id: "yyyy-mm-dd"}, the day someone's checks first show, and "quiet": [ids], who is not offered reminders."""
     if link.get("mode") not in ("test", "live"):
         raise ValueError('mode must be "test" or "live".')
     if link.get("url") and not re.fullmatch(r"https://script\.google\.com/macros/s/[\w-]+/exec", link["url"]):
@@ -94,8 +96,13 @@ def seal_checks(acc, link, names):
         if link.get("url"):
             mine.update(url=link["url"], pass_=pass_for(link["secret"], pid, name, link["mode"]))
             mine["pass"] = mine.pop("pass_")
+        start = link.get("from", {}).get(pid)
+        if start:
+            mine["from"] = dt.date.fromisoformat(start).isoformat()
+        if pid in link.get("quiet", []):
+            mine["quiet"] = 1
         key, iv = AESGCM.generate_key(256), secrets.token_bytes(12)
-        acc["checks"][pid] = {"k": b64(ser.load_der_public_key(unb64(acc["people"][pid]["pub"])).encrypt(key, OAEP)),
+        acc["checks"][pid] = {**({"from": start} if start else {}), "k": b64(ser.load_der_public_key(unb64(acc["people"][pid]["pub"])).encrypt(key, OAEP)),
                               "iv": b64(iv), "d": b64(AESGCM(key).encrypt(iv, dumps(mine).encode(), None))}
 
 
@@ -122,14 +129,14 @@ def seal(data, acc):
     """Encrypt the rota for everyone who has a code and is still in the app's people list."""
     listed = {p["id"] for p in data["people"]}
     key, iv = AESGCM.generate_key(256), secrets.token_bytes(12)
-    who = []
+    who = []      # h: checks link. g: one that starts later, under its own name so older copies of the app ignore it
     for pid, a in acc["people"].items():
         if pid not in listed:
             continue
         pub = ser.load_der_public_key(unb64(a["pub"]))
         ck = acc.get("tel", {}).get("keys", {}).get(pid)
         ch = acc.get("checks", {}).get(pid)
-        who.append({**({"c": ck} if ck else {}), **({"h": ch} if ch else {}), "iv": a["iv"], "p": a["priv"], "k": b64(pub.encrypt(dumps({"id": pid, "k": b64(key)}).encode(), OAEP))})
+        who.append({**({"c": ck} if ck else {}), **({"g" if ch.get("from") else "h": {k: ch[k] for k in ("k", "iv", "d")}} if ch else {}), "iv": a["iv"], "p": a["priv"], "k": b64(pub.encrypt(dumps({"id": pid, "k": b64(key)}).encode(), OAEP))})
     if not who:
         raise ValueError("Nobody has a code, so nobody could open the app. Run scripts/staff_access.py add <id>.")
     tel = acc.get("tel")

@@ -161,7 +161,17 @@ async def main():
     clock("2026-12-24T08:00:00"); srv("/timer"); ok("26/12" in names() and "25/12" not in names(),f"Christmas Day skipped {names()}")
     srv("/set",{"book":D,"tab":"31/12","cells":{"B13":"Y"}}); clock("2026-12-31T06:00:00"); srv("/timer"); d=json.loads(srv("/dump")); new=[x for x in d.values() if x["name"]==J]; ok(len(new)==1 and any(t["name"]=="01/01" for t in new[0]["tabs"]),"new month started from the template")
     await reminders(b)
-    ok(json.loads(srv("/setup"))==[{"f":"tomorrow","n":5},{"f":"remind","n":5}],"setup run twice leaves one of each timer")
+    # a start date: nothing shows before it, and it appears by itself at midnight. The owner is never offered reminders
+    srv("/reset"); srv("/month","FF HACCP - December 2026")
+    for who in ("aaron","amber","peter","tommy"):
+        for iso,want in (("2026-12-31T09:00:00",who=="peter"),("2027-01-02T09:00:00",who!="tommy")):
+            c,p,_=await page(b,iso,who,"checks_later.json"); ok((await p.evaluate("()=>!!HC"))==want,f"start date {who} {iso}")
+            if who=="aaron": ok((await p.locator("#hc").count()>0)==want,f"owner card {iso}")
+            if want and who!="peter": await c.add_init_script("window.PushManager=function(){};window.Notification={permission:'default'};Object.defineProperty(navigator.serviceWorker,'ready',{value:Promise.resolve({pushManager:{getSubscription:async()=>null}})})"); await p.reload(); await p.wait_for_selector("#sw"); await settle(p); await p.wait_for_timeout(300); ok((await p.evaluate("()=>ps"))==("" if who=="aaron" else "off"),f"reminders offered {who}")
+            ok(not p.errs,f"errors {p.errs}"); await c.close()
+    c,p,_=await page(b,"2026-12-31T23:58:00","aaron","checks_later.json"); ok(await p.locator("#hc").count()==0,"owner, before midnight"); clock("2027-01-01T00:01:00"); await p.clock.set_fixed_time(dt.datetime(2027,1,1,0,1)); await p.evaluate("()=>refresh()"); await settle(p); ok(await p.locator("#hc").count()==1,"owner, after midnight")
+    await p.click("#hcgo"); await settle(p); await open_(p,"bins"); await p.click("#hcall"); await send(p); d=json.loads(srv("/dump")); ok(any(t["v"].get("F13")=="Aaron" for x in d.values() if x["name"]=="FF HACCP - January 2027" for t in x["tabs"] if t["name"]=="01/01"),"owner can save"); await c.close()
+    clock("2026-12-21T12:00:00"); ok(json.loads(srv("/setup"))==[{"f":"tomorrow","n":5},{"f":"remind","n":5}],"setup run twice leaves one of each timer")
     # the script itself refuses what it should
     clock("2026-12-21T12:00:00"); s=lambda cells,**k:direct(op="save",day=k.pop("day","2026-12-21"),cells=cells,seen={},at="2026-12-21T12:00:00Z",uid=str(cells)+str(k),**{"hours":["05:30","22:00"],**k})
     for label,r in (("wrong pass",s({"B13":"Y"},**{"pass":"x"})),("someone else's name",s({"B13":"Y"},name="Peter")),("test pass used on live",s({"B13":"Y"},mode="live")),("old day",s({"B13":"Y"},day="2026-12-10")),("heading cell",s({"A1":"x"})),("formula in a yes/no",s({"B13":"=1"})),("text as a number",s({"B7":"5"})),("nothing",s({})),("no hours",s({"B13":"Y"},hours=None)),("hours that do not fit the row",s({"I15":"Y"},hours=["07:30","14:00"]))): ok(not r["ok"],f"should refuse: {label}")

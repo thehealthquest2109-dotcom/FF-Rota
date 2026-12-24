@@ -39,6 +39,10 @@ for mode in ("test", "live"):   # checks_suite.py sends these to haccp_server.js
     seal.seal_checks(acc, {"mode": mode, "secret": "test-secret", "url": "https://script.google.com/macros/s/abc-123/exec"}, names)
     write(f"checks_{mode}.json", seal.dumps(seal.seal(rota, acc)))
 seal.seal_checks(acc, {"mode": "test"}, {"peter": "Peter"})
+seal.seal_checks(acc, {"mode": "live", "secret": "test-secret", "url": "https://script.google.com/macros/s/abc-123/exec", "from": {i: "2027-01-01" for i in ("aaron", "amber", "anya", "lauren", "dylan", "charlie")}, "quiet": ["aaron"]},
+                 {i: next(p["n"] for p in people if p["id"] == i) for i in ("peter", "tom", "aaron", "amber", "anya", "lauren", "dylan", "charlie")})
+write("checks_later.json", seal.dumps(seal.seal(rota, acc)))
+seal.seal_checks(acc, {"mode": "test"}, {"peter": "Peter"})
 write("pass.json", json.dumps({"good": seal.pass_for("test-secret", "tom", "Tom", "test")}))
 import copy
 changed = copy.deepcopy(rota); own = next(s for k in sorted(changed["shifts"]) if "2026-12-22" <= k <= "2026-12-30" for s in changed["shifts"][k] if s["id"] == "dylan"); own["b"] = "23:00" if own["a"] >= "11:00" else own["b"]; own["a"] = "11:00"

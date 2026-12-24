@@ -355,11 +355,11 @@ async function unlock(kek){
    const ck=await S.importKey('raw',await S.decrypt({name:'RSA-OAEP'},priv,unb(w.c)),'AES-GCM',false,['decrypt']);
    TEL=JSON.parse(new TextDecoder().decode(await S.decrypt({name:'AES-GCM',iv:unb(SEALED.tel.iv)},ck,unb(SEALED.tel.data))));
   }catch(e){}
-  let hc=null;if(w.h)try{ // the HACCP checks: only some locks carry them
-   const ck=await S.importKey('raw',await S.decrypt({name:'RSA-OAEP'},priv,unb(w.h.k)),'AES-GCM',false,['decrypt']);
-   hc=JSON.parse(new TextDecoder().decode(await S.decrypt({name:'AES-GCM',iv:unb(w.h.iv)},ck,unb(w.h.d))));
+  const wh=w.h||w.g;let hc=null;if(wh)try{ // the HACCP checks: only some locks carry them
+   const ck=await S.importKey('raw',await S.decrypt({name:'RSA-OAEP'},priv,unb(wh.k)),'AES-GCM',false,['decrypt']);
+   hc=JSON.parse(new TextDecoder().decode(await S.decrypt({name:'AES-GCM',iv:unb(wh.iv)},ck,unb(wh.d))));
   }catch(e){}
-  if(JSON.stringify(hc)!=JSON.stringify(HC)){HC=hc;hcDay={day:'',cells:{},times:{}}}
+  if(JSON.stringify(hc)!=JSON.stringify(HCL)){HCL=hc;hcDay={day:'',cells:{},times:{}}}hcFrom();
   R=BAKED;me=got.id;return true;
  }
  return false;
@@ -386,7 +386,7 @@ function signOut(){
  if(!confirm((w?w+' of your checks '+(w==1?'has':'have')+' not reached the sheet yet and will be lost. ':'')+'Sign out on this phone? You will need your code to get back in.'))return;
  if(HC&&stored('ff_push'))psOff();ps='';psMsg='';
  try{localStorage.removeItem('ff_key');localStorage.removeItem('ff_sig_'+me);localStorage.removeItem(SAVED);localStorage.removeItem(HCD);localStorage.removeItem(HCQ)}catch(e){}
- R=BAKED=me=HC=null;page='home';TEL={};dismissed=false;render();
+ R=BAKED=me=HC=HCL=null;page='home';TEL={};dismissed=false;render();
 }
 // ---- getting the rota: open on the copy saved on this phone, then fetch the latest behind the scenes ----
 const SAVED='ff_rota',FORMAT=2;
@@ -403,7 +403,7 @@ async function fetchRota(){ // true if a newer rota arrived
  if(SEALED&&next.iv==SEALED.iv)return false;
  const old=SEALED,k=stored('ff_key');SEALED=next;
  if(k){let ok;try{ok=await unlock(k)}catch(e){SEALED=old;return false}
-  if(!ok&&stored('ff_key')==k){stopped=true;R=BAKED=me=HC=null;page='home';TEL={};try{localStorage.removeItem('ff_key')}catch(e){}}}
+  if(!ok&&stored('ff_key')==k){stopped=true;R=BAKED=me=HC=HCL=null;page='home';TEL={};try{localStorage.removeItem('ff_key')}catch(e){}}}
  try{localStorage.setItem(SAVED,raw)}catch(e){}
  return true;
 }
@@ -429,7 +429,8 @@ function footer(){
 
 // ---- HACCP checks: today's food safety and cleaning checks, saved to the FF HACCP sheet (scripts/haccp.gs) ----
 // Shown only to people whose lock carries a checks link (scripts/staff_access.py checks). No link inside it = practice on this phone.
-let HC=null,page='home',openT=null,form={},hcMsg='',hcDay={day:'',cells:{},times:{}},hcBusy=null,hcStale=false;
+let HCL=null,HC=null,page='home',openT=null,form={},hcMsg='',hcDay={day:'',cells:{},times:{}},hcBusy=null,hcStale=false;
+const hcFrom=()=>{HC=HCL&&!(HCL.from>nowKey)?HCL:null}; // some people's checks start on a set day
 const HCD='ff_hc_day2',HCQ='ff_hc_out';
 const YN=(k,q,o)=>({k,q,t:'yn',...o});
 function hcTasks(k){
@@ -493,7 +494,7 @@ const psCan=()=>'serviceWorker'in navigator&&'PushManager'in window&&'Notificati
 const psApple=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Mac/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
 async function psSub(){return(await navigator.serviceWorker.ready).pushManager.getSubscription()}
 // on each start: is it on, and does the script still know this phone (its address can change)
-async function psCheck(){if(!HC||!HC.url||!me)return;
+async function psCheck(){if(!HC||!HC.url||HC.quiet||!me)return;
  if(!psCan()){ps=psApple()?'home':'no';return}
  if(Notification.permission=='denied'){ps='blocked';return}
  const who=me;try{const s=await psSub();if(me!=who)return;ps=s&&stored('ff_push')==me?'on':'off';if(ps=='on'){const r=await hcCall({op:'sub',ep:s.endpoint,quiet:1});if(r.stop)ps='off'}}catch(e){}}
@@ -675,7 +676,7 @@ function render(quiet){
 
 // ---- data: show the saved copy instantly, then refresh from the latest rota ----
 let lastKey=nowKey;
-function refresh(){if(document.activeElement&&/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName))return;tick();if(nowKey!=lastKey){lastKey=nowKey;sel=nowKey}if(R||!stored('ff_key'))render(true);if(Date.now()-lastSync>240000){update();hcSync()}}
+function refresh(){if(document.activeElement&&/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName))return;tick();if(nowKey!=lastKey){lastKey=nowKey;sel=nowKey;hcFrom();hcSync().then(psCheck)}if(R||!stored('ff_key'))render(true);if(Date.now()-lastSync>240000){update();hcSync()}}
 start().then(async()=>{if(location.hash=='#checks'){try{history.replaceState(null,'',location.pathname)}catch(e){}if(HC)hcOpen()}await hcSync();await psCheck();if(page=='checks')refresh()});
 if('serviceWorker'in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.checks&&HC&&R&&page!='checks')hcOpen();else if(HC)hcSync()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(Date.now()-lastSync>20000)lastSync=0;refresh()}});
