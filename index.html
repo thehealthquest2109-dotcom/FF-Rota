@@ -160,6 +160,26 @@ h1{font-family:'Cormorant Garamond',serif;font-weight:400;font-size:50px;line-he
 .hr2.hd{font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;font-weight:600;color:var(--soft);padding-top:0}
 .hr2 span:not(:first-child){text-align:right;font-weight:500}
 @media(max-width:360px){.logo{height:34px}.me{padding:8px 8px;letter-spacing:.06em;font-size:10px}.rf{width:36px;height:36px}.times{padding:18px 10px 16px}.hrow{padding:11px 8px;gap:6px}.hrow .hd{width:62px;font-size:19px}.hrow .hw{letter-spacing:.06em;font-size:10px;min-width:0}.hrow .ht{font-size:12px}.hrow .hw2{min-width:0}h1{font-size:44px}}
+.hc .ht2{display:flex;justify-content:space-between;gap:12px;align-items:baseline;padding:11px 0;border-bottom:1px solid var(--line);font-size:14px}
+.hc h2+.sm{margin-bottom:8px}.hc .ht2 b{font-size:15px;font-weight:600}.hc .ht2 span{color:var(--soft);text-align:right}.hc .ht2.late span,.hi em{color:var(--warn);font-weight:600;font-style:normal}
+.go{display:block;width:100%;min-height:48px;margin-top:16px;padding:12px 16px;background:var(--ink);color:var(--bg);font-size:15px;font-weight:500}
+.eyebrow~.att{margin-top:22px}.att b{font-weight:600}.cn{text-align:center;margin-top:12px;font-size:13px;color:var(--soft)}
+.hi{border:1px solid var(--line);background:var(--card);margin-top:6px}.hi.op{border-color:var(--ink)}.sub+.hh{margin-top:26px}
+.hb{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:11px 14px;text-align:left}.hb span{flex:1;min-width:0}
+.hb b{display:block;font-size:16px;font-weight:600;line-height:1.3}.hb small{display:block;font-size:13px;color:var(--soft);margin-top:2px;overflow-wrap:anywhere}.hb u{text-decoration:none;font-size:14px;font-weight:500;white-space:nowrap}
+.hb i{flex:none;width:22px;height:22px;border:1.5px solid var(--mute);border-radius:50%;font-style:normal;font-size:13px;line-height:19px;text-align:center}
+.hi.done .hb i{background:var(--ok);border-color:var(--ok);color:#fff}.hi.late .hb i{border-color:var(--warn)}.hi.my .hb small{color:var(--ink);font-weight:600}
+.hf{padding:2px 14px 16px}.hf .sm{font-size:14px;color:var(--soft);line-height:1.5;margin-bottom:6px}
+.ro{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:7px 0;font-size:15px}.rq{font-weight:600;font-size:15px;margin-top:12px;line-height:1.35}
+.yn{display:flex;flex:none}.yn button{min-width:58px;min-height:44px;border:1px solid var(--mute);font-size:15px;font-weight:500;background:#fff}.yn button+button{border-left:0}
+.yn .on{background:var(--ink);color:var(--bg)}.yn .bad{background:var(--warn);color:#fff}
+.fl{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:7px 0;font-size:15px}.fl.tx{display:block}.fl.tx span{display:block;margin-bottom:6px}
+.nu{white-space:nowrap;min-width:122px}.hf input{width:92px;margin-right:6px}.hf input,.hf textarea{font:inherit;font-size:17px;padding:10px 12px;border:1px solid var(--mute);background:#fff;color:var(--ink);border-radius:0}.hf textarea{width:100%;display:block;resize:vertical}
+.mk{border-top:1px solid var(--line);padding:6px 0}.all{width:100%;min-height:48px;border:1px solid var(--ink);font-size:15px;font-weight:600;margin:6px 0}
+.alert{border-left:0;background:#fbf3ea;color:#7a4518;padding:12px 14px;font-size:14.5px;line-height:1.5;margin:10px 0}.er{color:#9a3d1c;font-size:14.5px;font-weight:500;margin-top:8px}.er:empty{display:none}
+.lk{display:block;margin:8px auto 0;min-height:44px;padding:8px 14px;font-size:14px;color:var(--soft);text-decoration:underline;text-underline-offset:4px}
+.nt p{font-size:14px;line-height:1.5;white-space:pre-line;overflow-wrap:anywhere}.nt b{display:block;font-weight:600}.nt p+p{margin-top:12px}
+:is(button,a,input,textarea):focus-visible{outline:2px solid var(--ok);outline-offset:2px}
 .foot{margin-top:34px;font-size:12px;color:var(--mute);line-height:1.9;text-align:center;letter-spacing:.08em}
 .foot b{font-weight:500;color:var(--soft);letter-spacing:.2em;text-transform:uppercase;display:block;margin-bottom:2px}
 .so{text-align:center;margin-top:30px}.so button{padding:12px 16px;font-size:13px;color:var(--soft);text-decoration:underline;text-underline-offset:4px}
@@ -335,6 +355,11 @@ async function unlock(kek){
    const ck=await S.importKey('raw',await S.decrypt({name:'RSA-OAEP'},priv,unb(w.c)),'AES-GCM',false,['decrypt']);
    TEL=JSON.parse(new TextDecoder().decode(await S.decrypt({name:'AES-GCM',iv:unb(SEALED.tel.iv)},ck,unb(SEALED.tel.data))));
   }catch(e){}
+  let hc=null;if(w.h)try{ // the HACCP checks: only some locks carry them
+   const ck=await S.importKey('raw',await S.decrypt({name:'RSA-OAEP'},priv,unb(w.h.k)),'AES-GCM',false,['decrypt']);
+   hc=JSON.parse(new TextDecoder().decode(await S.decrypt({name:'AES-GCM',iv:unb(w.h.iv)},ck,unb(w.h.d))));
+  }catch(e){}
+  if(JSON.stringify(hc)!=JSON.stringify(HC)){HC=hc;hcDay={day:'',cells:{},times:{}}}
   R=BAKED;me=got.id;return true;
  }
  return false;
@@ -353,13 +378,14 @@ function codeScreen(quiet){
   if(!SEALED)await sync();
   if(!SEALED){b.disabled=false;b.textContent='Open my rota';msg.textContent='No signal. Connect to the internet and try again.';return}
   let ok=false,kek;try{kek=await codeKey(i.value);ok=await unlock(kek)}catch(x){}
-  if(ok){try{localStorage.setItem('ff_key',kek)}catch(x){}i.blur();stopped=false;sel=nowKey;dismissed=false;render();scrollTo(0,0)}
+  if(ok){hcSync();try{localStorage.setItem('ff_key',kek)}catch(x){}i.blur();stopped=false;sel=nowKey;dismissed=false;render();scrollTo(0,0)}
   else{b.disabled=false;b.textContent='Open my rota';msg.textContent='That code is not right. Check it and try again.'}};
 }
 function signOut(){
- if(!confirm('Sign out on this phone? You will need your code to get back in.'))return;
- try{localStorage.removeItem('ff_key');localStorage.removeItem('ff_sig_'+me);localStorage.removeItem(SAVED)}catch(e){}
- R=BAKED=me=null;TEL={};dismissed=false;render();
+ const w=hcOut().filter(q=>q.me==me).length;
+ if(!confirm((w?w+' of your checks '+(w==1?'has':'have')+' not reached the sheet yet and will be lost. ':'')+'Sign out on this phone? You will need your code to get back in.'))return;
+ try{localStorage.removeItem('ff_key');localStorage.removeItem('ff_sig_'+me);localStorage.removeItem(SAVED);localStorage.removeItem(HCD);localStorage.removeItem(HCQ)}catch(e){}
+ R=BAKED=me=HC=null;page='home';TEL={};dismissed=false;render();
 }
 // ---- getting the rota: open on the copy saved on this phone, then fetch the latest behind the scenes ----
 const SAVED='ff_rota',FORMAT=2;
@@ -376,7 +402,7 @@ async function fetchRota(){ // true if a newer rota arrived
  if(SEALED&&next.iv==SEALED.iv)return false;
  const old=SEALED,k=stored('ff_key');SEALED=next;
  if(k){let ok;try{ok=await unlock(k)}catch(e){SEALED=old;return false}
-  if(!ok&&stored('ff_key')==k){stopped=true;R=BAKED=me=null;TEL={};try{localStorage.removeItem('ff_key')}catch(e){}}}
+  if(!ok&&stored('ff_key')==k){stopped=true;R=BAKED=me=HC=null;page='home';TEL={};try{localStorage.removeItem('ff_key')}catch(e){}}}
  try{localStorage.setItem(SAVED,raw)}catch(e){}
  return true;
 }
@@ -393,17 +419,162 @@ function waiting(){ // signed in, but nothing saved on this phone yet and no sig
  put('<div class="top">'+rfBtn+logoImg+'</div><div class="rule"></div><h1>No signal.</h1><p class="sub">Your rota will open as soon as this phone is online.</p>');
  $('#rf').onclick=()=>location.reload();
 }
-addEventListener('online',()=>{if(!R&&stored('ff_key'))location.reload();else update()});
+addEventListener('online',()=>{if(!R&&stored('ff_key'))location.reload();else{update();hcSync()}});
 async function update(){if(await sync()&&(R||stopped))render(!stopped)}
 function footer(){
  let up='';if(R&&R.updated){const mins=Math.max(0,Math.round((Date.now()-new Date(R.updated))/60000));up='Rota updated '+(mins<2?'just now':mins<60?mins+' minutes ago':mins<1440?Math.round(mins/60)+' hours ago':Math.round(mins/1440)+' days ago')}
  return'<p class="foot rise d5"><b>forwardfitnessclubs.com</b>Epsom Road, West Horsley, Surrey KT24 6DG'+(up?'<br>'+up:'')+(offline&&R?'<br>No signal. This is the last copy saved on this phone.':'')+'<br>Names and times only. Pay is never shown here.</p>';
 }
 
+// ---- HACCP checks: today's food safety and cleaning checks, saved to the FF HACCP sheet (scripts/haccp.gs) ----
+// Shown only to people whose lock carries a checks link (scripts/staff_access.py checks). No link inside it = practice on this phone.
+let HC=null,page='home',openT=null,form={},hcMsg='',hcDay={day:'',cells:{},times:{}},hcBusy=null,hcStale=false;
+const HCD='ff_hc_day',HCQ='ff_hc_out';
+const YN=(k,q,o)=>({k,q,t:'yn',...o});
+function hcTasks(k){
+ const h=hr(k);if(!h)return[];
+ const a=m(h[0]),b=m(h[1]),T=[],row=(n,l)=>YN('B'+n,l,{who:'F'+n});
+ const add=(id,n,at,o)=>T.push({id,n,at,from:at-15,late:at+60,...o});
+ const opening={when:'Opening',from:a-45,late:a+60},closing={when:'Close',from:b-60,late:b};
+ const fridge=r=>({r,kind:'fridge',done:c=>(c['B'+r]&&c['C'+r])||c['E'+r],help:'Read both fridges. 8\u00b0C or below is safe, 5\u00b0C or below is best.'});
+ add('f1','Fridge temperatures',a,{...opening,...fridge(7)});
+ add('water1','Fill the water dispenser',a,{...opening,rows:[row(25,'Black unit filled')],done:c=>c.B25});
+ add('bins','Empty the bins',a,{...opening,all:'All emptied',rows:[row(13,'Toilets'),row(14,'Coffee bar'),row(15,'Cardio area'),row(16,'Studio'),row(17,'Workshop')],help:'Emptied, with a new bag in.',done:c=>[13,14,15,16,17].every(n=>c['B'+n])});
+ const pest=(n,l)=>[YN('D'+n,l,{who:'F'+n,lab:'OK?'}),YN('E'+n,l,{who:'F'+n,lab:'Signs of pests?',bad:'Y'})];
+ add('pest','Pest check',a,{...opening,all:'All OK, no signs of pests',rows:[...pest(30,'Floors and food areas clear'),...pest(31,'Food sealed and off the floor'),...pest(32,'Bins lidded and emptied'),...pest(33,'Back door, doors and windows closed')],help:'Look for droppings, gnaw marks, damaged packaging, insects or smells.',done:c=>[30,31,32,33].every(n=>c['D'+n]&&c['E'+n])});
+ if(dayOf(k).getUTCDay()==1)add('pestw','Weekly pest check',a,{...opening,when:'Today',late:b,all:'All OK, no signs of pests',rows:pest(34,'Behind and under equipment, storage, room edges, bin area, gaps around doors and pipes'),done:c=>c.D34&&c.E34});
+ [6,8,10,12,14,16,20].forEach((x,i)=>{if(x*60>=a&&x*60<=b)add('t'+x,'Toilets',x*60,{r:7+i,kind:'toilet',done:c=>c['I'+(7+i)]||c['K'+(7+i)],help:'Clean, with soap, paper and hand towels.'})});
+ if(960>=a&&960<=b)add('f2','Fridge temperatures',960,fridge(8));
+ add('water2','Empty the water dispenser',b,{...closing,rows:[row(22,'Black unit emptied')],done:c=>c.B22});
+ add('milk','Milk stock',b,{...closing,kind:'milk',help:'Count what is left. Halves are fine, such as 2.5.',done:c=>[18,19,20].every(n=>c['I'+n])});
+ add('sign','Sign off the day',b,{...closing,kind:'sign',done:c=>c.B42});
+ return T.sort((x,y)=>x.at-y.at);
+}
+const hcWhen=t=>t.when||f12(p2(Math.floor(t.at/60))+':'+p2(t.at%60));
+// who is on the desk when a check is due; closing checks belong to whoever is on last
+function hcWho(t,k=nowKey){const f=(R.shifts[k]||[]).filter(s=>s.t=='f'),b=t.when=='Close';
+ let x=f.filter(s=>b?m(s.a)<t.at&&m(s.b)>=t.at:m(s.a)<=t.at&&m(s.b)>t.at);
+ if(!x.length&&t.when=='Opening'&&f.length){const e=Math.min(...f.map(s=>m(s.a)));x=f.filter(s=>m(s.a)==e)}
+ return[...new Set(x.map(s=>s.id))]}
+const hcName=ids=>ids.map(i=>i==me?'You':(person(i)||{n:i}).n).map(esc).join(' and ');
+const hcState=(t,c)=>t.done(c)?'done':nowMin>=t.late?'late':nowMin>=t.from?'due':'later';
+const hcOut=()=>{try{return JSON.parse(stored(HCQ)||'[]')}catch(e){return[]}};
+const keepLS=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
+function hcLoad(){ // what this phone last knew about today, plus anything still waiting to be sent
+ if(hcDay.day!=nowKey){let o=null;try{o=JSON.parse(stored(HCD))}catch(e){}hcDay=o&&o.day==nowKey&&o.mode==HC.mode+!!HC.url?o:{day:nowKey,mode:HC.mode+!!HC.url,cells:{},times:{}};openT=null;form={};hcMsg=''}
+ const c={...hcDay.cells},w={...hcDay.times};
+ for(const q of hcOut())if(q.day==nowKey&&q.me==me)hcApply(c,w,q);
+ return{c,w};
+}
+function hcApply(c,w,q){const at=new Date(q.at),t=p2(at.getHours())+':'+p2(at.getMinutes());
+ for(const[k,v]of Object.entries(q.cells)){if(k=='A36'||k=='A39')c[k]=(c[k]?c[k]+'\n':'')+person(me).n+' '+t+': '+v;else c[k]=String(v);if(/^(F|K|B42)/.test(k)){c[k]=person(me).n;w[k]=t}}}
+async function hcCall(body){const stop=new AbortController(),timer=setTimeout(()=>stop.abort(),25000);
+ try{const r=await fetch(HC.url,{method:'POST',body:JSON.stringify({...body,id:me,name:person(me).n,mode:HC.mode,pass:HC.pass}),signal:stop.signal});if(!r.ok)throw 0;return await r.json()}finally{clearTimeout(timer)}}
+// send what is waiting, oldest first, then read the sheet. Nothing leaves the queue until the sheet has it.
+function hcSync(){if(!HC||!HC.url||!me)return Promise.resolve();return hcBusy||(hcBusy=hcRun().finally(()=>{hcBusy=null;if(R)render(true)}))}
+async function hcRun(){const who=me,day=nowKey,take=r=>{hcDay={day,mode:HC.mode+!!HC.url,cells:r.cells,times:r.times};keepLS(HCD,hcDay)};
+ try{
+  let q,got=false;
+  while((q=hcOut().find(x=>x.me==who))){
+   const r=await hcCall({op:'save',day:q.day,cells:q.cells,seen:q.seen,at:q.at,uid:q.uid});if(me!=who)return;
+   if(!r.ok&&!r.stop)throw 0;
+   keepLS(HCQ,hcOut().filter(x=>x.uid!=q.uid));
+   if(!r.ok)hcMsg=q.n+' was not saved. '+r.error;
+   else{if(r.clash)hcMsg='Someone had already filled in '+q.n.toLowerCase()+', so yours was not saved. The sheet\u2019s version is shown below.';if(q.day==day){take(r);got=true}}
+  }
+  if(!got){const r=await hcCall({op:'get',day});if(me!=who)return;if(r.ok)take(r);else if(r.stop)hcMsg=r.error;else throw 0}
+  hcStale=false;
+ }catch(e){hcStale=true}
+}
+function hcSave(t,cells){
+ const{c}=hcLoad(),seen={};for(const k in cells)if(k!='A36'&&k!='A39')seen[k]=c[k]||'';
+ const q={uid:Date.now().toString(36)+Math.random().toString(36).slice(2,8),me,day:nowKey,at:new Date().toISOString(),n:t.n,cells,seen};
+ if(HC.url){if(!keepLS(HCQ,[...hcOut(),q])){hcMsg='This phone is out of space, so that was not saved.';return render(true)}hcSync()}
+ else{hcApply(hcDay.cells,hcDay.times,q);keepLS(HCD,hcDay)}
+ openT=null;form={};hcMsg='';render(true);
+}
+function hcCard(p){
+ if(!HC)return'';const T=hcTasks(nowKey);if(!T.length)return'';
+ if(!p.mgr&&!mine(nowKey).some(s=>s.t=='f'))return''; // staff see it on the days they work
+ const{c}=hcLoad(),n=T.filter(t=>t.done(c)).length,now=T.filter(t=>['due','late'].includes(hcState(t,c))),nx=T.find(t=>hcState(t,c)=='later');
+ return'<div class="card hc rise d2" id="hc"><h2>HACCP checks</h2><p class="sm">'+n+' of '+T.length+' done today'+(HC.url?'':'. Practice only')+'</p>'+
+ (now.length?now.slice(0,4).map(t=>'<div class="ht2 '+hcState(t,c)+'"><b>'+t.n+'</b><span>'+(hcState(t,c)=='late'?'Late, due '+hcWhen(t).toLowerCase():hcWhen(t))+'</span></div>').join('')+(now.length>4?'<p class="sm">and '+(now.length-4)+' more to do now</p>':'')
+  :'<div class="ht2"><b>Nothing to do right now</b>'+(nx?'<span>Next: '+nx.n.toLowerCase()+', '+hcWhen(nx).toLowerCase()+'</span>':'')+'</div>')+
+ '<button class="go" id="hcgo">Open checks</button></div>';
+}
+function hcForm(t,c){
+ const v=k=>form[k]!==undefined?form[k]:(c[k]||''),yn=(k,l,bad)=>'<div class="yn" role="group" aria-label="'+esc(l)+'">'+['Y','N'].map(x=>'<button type="button" data-yn="'+k+'" data-v="'+x+'" aria-pressed="'+(v(k)==x)+'" class="'+(v(k)==x?x==bad?'bad':'on':'')+'">'+(x=='Y'?'Yes':'No')+'</button>').join('')+'</div>';
+ const num=(k,l,u)=>'<label class="fl"><span>'+l+'</span><span class="nu"><input data-f="'+k+'" type="text" inputmode="decimal" autocomplete="off" maxlength="5" value="'+esc(v(k))+'">'+(u||'')+'</span></label>';
+ const txt=(k,l)=>'<label class="fl tx"><span>'+l+'</span><textarea data-f="'+k+'" rows="2" maxlength="280">'+esc(form[k]||'')+'</textarea></label>';
+ let h=t.help?'<p class="sm">'+t.help+'</p>':'';
+ if(t.kind=='fridge')h+=num('B'+t.r,'Drinks fridge','\u00b0C')+num('C'+t.r,'Milk fridge','\u00b0C')+(form.hot?'<p class="alert">Above 8\u00b0C. Move the food to a cold fridge, tell Peter, and write what you did.</p>'+txt('E'+t.r,'What did you do?'):'');
+ else if(t.kind=='toilet')h+='<div class="ro"><span>Clean and stocked?</span>'+yn('I'+t.r,'Clean and stocked?','N')+'</div>'+txt('J'+t.r,v('I'+t.r)=='N'?'What was wrong, and what did you do?':'Anything to note? (optional)');
+ else if(t.kind=='milk')h+=[[18,'Whole milk'],[19,'Semi-skimmed milk'],[20,'Oat milk']].map(([n,l])=>'<div class="mk">'+num('I'+n,l)+'<div class="ro"><span>Reorder?</span>'+yn('J'+n,l+', reorder?')+'</div></div>').join('');
+ else if(t.kind=='sign'){const miss=hcTasks(nowKey).filter(x=>x.id!='sign'&&!x.done(c));
+  h+=(miss.length?'<p class="alert">Not done yet: '+miss.map(x=>x.n.toLowerCase()+' ('+hcWhen(x).toLowerCase()+')').join(', ')+'.</p>':'<p class="sm">Every check is done.</p>')+txt('A39','Anything to tell a manager? (optional)')}
+ else{ if(t.all)h+='<button type="button" class="all" id="hcall">'+t.all+'</button>';
+  let last='';h+=t.rows.map(r=>{const head=r.lab&&r.q!=last?'<p class="rq">'+r.q+'</p>':'';last=r.q;return head+'<div class="ro"><span>'+(r.lab||r.q)+'</span>'+yn(r.k,r.lab?r.q+': '+r.lab:r.q,r.bad||'N')+'</div>'}).join('');
+  const pests=t.rows.some(r=>r.bad&&v(r.k)=='Y'),no=t.rows.some(r=>!r.bad&&v(r.k)=='N');
+  if(pests)h+='<p class="alert">Tell Peter straight away. Stop using any food or area affected.</p>'+txt('A36','What did you find, where, and what did you do?');
+  if(no)h+=txt('A39','What was wrong, and what did you do?')}
+ return'<form class="hf" id="hcf" data-t="'+t.id+'">'+h+'<p class="er" role="alert">'+esc(form.err||'')+'</p><button class="go" type="submit">'+(t.kind=='sign'?'Sign off as ':'Save as ')+esc(person(me).n)+'</button>'+
+ (hcState(t,c)=='late'&&(t.kind=='toilet'||t.kind=='fridge')?'<button type="button" class="lk" id="hcmiss">It was missed</button>':'')+'</form>';
+}
+function hcSubmit(t){ // check what was typed, then save. Returns nothing; problems go under the form.
+ const{c}=hcLoad(),v=k=>String(form[k]!==undefined?form[k]:(c[k]||'')).trim(),out={},n=person(me).n;
+ const bad=x=>{form.err=x;render(true);const e=$('.hf .er');if(e)e.scrollIntoView({block:'center'})};
+ const num=(k,lo,hi)=>{const s=v(k).replace(',','.').replace(/\u2212/g,'-');return/^-?\d+(\.\d+)?$/.test(s)&&+s>=lo&&+s<=hi?+s:null};
+ if(t.kind=='fridge'){const a=num('B'+t.r,-30,40),b=num('C'+t.r,-30,40);
+  if(a===null||b===null)return bad('Type both temperatures as numbers, such as 4.2.');
+  const hot=a>8||b>8;if(hot&&!v('E'+t.r)){form.hot=1;return bad('Write what you did about it.')}
+  out['B'+t.r]=a;out['C'+t.r]=b;out['D'+t.r]=hot?'N':'Y';if(hot||c['E'+t.r])out['E'+t.r]=hot?v('E'+t.r):'';out['F'+t.r]=n}
+ else if(t.kind=='toilet'){const y=v('I'+t.r);if(!y)return bad('Choose yes or no.');const j=(form['J'+t.r]||'').trim();if(y=='N'&&!j)return bad('Write what was wrong and what you did.');
+  out['I'+t.r]=y;if(j||c['J'+t.r])out['J'+t.r]=j;out['K'+t.r]=n}
+ else if(t.kind=='milk'){for(const r of[18,19,20]){const x=num('I'+r,0,200);if(x===null)return bad('Type how many of each milk are left. Use 0 for none.');if(!v('J'+r))return bad('Choose yes or no for each reorder.');out['I'+r]=x;out['J'+r]=v('J'+r);out['K'+r]=n}}
+ else if(t.kind=='sign'){out.B42=n;const x=(form.A39||'').trim();if(x)out.A39=x}
+ else{for(const r of t.rows){const y=v(r.k);if(!y)return bad('Choose yes or no for every line.');out[r.k]=y;out[r.who]=n}
+  if(t.rows.some(r=>r.bad&&out[r.k]=='Y')){const x=(form.A36||'').trim();if(!x)return bad('Write what you found, where, and what you did.');out.A36=x}
+  if(t.rows.some(r=>!r.bad&&out[r.k]=='N')){const x=(form.A39||'').trim();if(!x)return bad('Write what was wrong and what you did.');out.A39=t.n+': '+x}}
+ hcSave(t,out);
+}
+function hcScreen(quiet){
+ const{c,w}=hcLoad(),T=hcTasks(nowKey),el=document.activeElement;
+ if(quiet===true&&el&&/^(INPUT|TEXTAREA)$/.test(el.tagName)&&!form.err)return; // never redraw under someone's typing
+ const wait=hcOut().filter(q=>q.me==me).length,st=t=>hcState(t,c);
+ const cellOf=t=>t.kind=='sign'?'B42':t.kind=='toilet'?'K'+t.r:t.kind=='fridge'?'F'+t.r:t.kind=='milk'?'K18':t.rows[0].who;
+ const val=t=>t.kind=='fridge'?(c['B'+t.r]&&c['C'+t.r]?c['B'+t.r]+'\u00b0 and '+c['C'+t.r]+'\u00b0':c['E'+t.r]):t.kind=='toilet'?(c['J'+t.r]=='Missed'?'Missed':c['I'+t.r]=='N'?'Not OK':''):'';
+ const item=t=>{const s=st(t),k=cellOf(t),o=openT==t.id,who=hcWho(t),x=val(t);
+  const sub=s=='done'?[x&&esc(x),c[k]&&esc(c[k])+(w[k]?', '+w[k]:'')].filter(Boolean).join(' \u00b7 ')||'In the sheet, no name':(s=='late'?'<em>Late.</em> ':'')+(who.length?hcName(who):'Nobody on the rota');
+  return'<div class="hi '+s+(o?' op':'')+(who.includes(me)&&s!='done'?' my':'')+'"><button type="button" class="hb" data-t="'+t.id+'" aria-expanded="'+o+'"><i aria-hidden="true">'+(s=='done'?'\u2713':'')+'</i><span><b>'+t.n+'</b><small>'+sub+'</small></span><u>'+hcWhen(t)+'</u></button>'+(o?hcForm(t,c):'')+'</div>'};
+ const sec=(l,f)=>{const x=T.filter(f);return x.length?'<h2 class="hh">'+l+'</h2>'+x.map(item).join(''):''};
+ const notes=[c.A36&&'<p><b>Pests</b> '+esc(c.A36)+'</p>',c.A39&&'<p><b>For a manager</b> '+esc(c.A39)+'</p>'].filter(Boolean).join('');
+ const mode=!HC.url?'<div class="att warn"><i></i><span><b>Practice.</b> Checks are saved on this phone only. Keep filling in the HACCP sheet.</span></div>':HC.mode=='test'?'<div class="att warn"><i></i><span><b>Test.</b> Checks go to the test copy. Keep filling in the real HACCP sheet.</span></div>':'';
+ const net=wait&&!hcBusy&&hcStale?'<div class="att warn"><i></i><span>No connection. '+wait+' saved on this phone, and will send by '+(wait==1?'itself':'themselves')+'.</span></div>':hcStale?'<div class="att warn"><i></i><span>Could not reach the sheet. This is what this phone last saw.</span></div>':wait?'<p class="sm cn">Sending\u2026</p>':'';
+ const y=scrollY;
+ if(!put('<div class="top"><button class="rf" id="hcback" aria-label="Back to the rota">\u2039</button>'+logoImg+'</div><div class="rule"></div><p class="eyebrow">'+dow(nowKey)+' '+dd(nowKey)+' '+mon(nowKey)+'</p><h1>Checks.</h1>'+mode+(hcMsg?'<div class="att warn" role="alert"><i></i><span>'+esc(hcMsg)+'</span></div>':'')+net+
+  (T.length?'<p class="sub">'+T.filter(t=>st(t)=='done').length+' of '+T.length+' done</p>'+sec('To do now',t=>['due','late'].includes(st(t)))+sec('Later today',t=>st(t)=='later')+sec('Done',t=>st(t)=='done'):'<p class="sub">The gym is closed today, so there is nothing to check.</p>')+
+  (notes?'<div class="card nt">'+notes+'</div>':''),quiet))return;
+ scrollTo(0,y);
+ $('#hcback').onclick=()=>history.state&&history.state.checks?history.back():hcLeave();
+ app.querySelectorAll('.hb').forEach(b=>b.onclick=()=>{const o=openT==b.dataset.t;openT=o?null:b.dataset.t;form={};hcMsg='';render(true)});
+ const f=$('#hcf');if(!f)return;const t=T.find(x=>x.id==f.dataset.t);
+ const grab=()=>f.querySelectorAll('[data-f]').forEach(i=>{form[i.dataset.f]=i.value});
+ f.querySelectorAll('[data-f]').forEach(i=>i.oninput=()=>{form[i.dataset.f]=i.value;form.err=''});
+ f.querySelectorAll('[data-yn]').forEach(b=>b.onclick=()=>{grab();form[b.dataset.yn]=b.dataset.v;form.err='';blurAll();render(true);const n=app.querySelector('[data-yn="'+b.dataset.yn+'"][data-v="'+b.dataset.v+'"]');if(n)n.focus({preventScroll:true})});
+ const all=$('#hcall');if(all)all.onclick=()=>{grab();t.rows.forEach(r=>{form[r.k]=r.bad?'N':'Y'});form.err='';blurAll();render(true)};
+ const ms=$('#hcmiss');if(ms)ms.onclick=()=>{if(confirm('Record this check as missed?'))hcSave(t,t.kind=='toilet'?{['I'+t.r]:'N',['J'+t.r]:'Missed',['K'+t.r]:person(me).n}:{['E'+t.r]:'Missed',['F'+t.r]:person(me).n})};
+ f.onsubmit=e=>{e.preventDefault();grab();form.err='';blurAll();hcSubmit(t)};
+}
+const blurAll=()=>{const a=document.activeElement;if(a&&a.blur)a.blur()};
+function hcOpen(){page='checks';openT=null;form={};hcMsg='';try{history.pushState({checks:1},'')}catch(e){}render();scrollTo(0,0);hcSync()}
+function hcLeave(){page='home';openT=null;form={};render(true);scrollTo(0,0)}
+addEventListener('popstate',()=>{if(page=='checks')hcLeave()});
+
 function render(quiet){
  app.className=quiet===true?'quiet':'';
  if(!R||!person(me))return codeScreen(quiet);
  tick();
+ if(page=='checks'&&HC)return hcScreen(quiet);
  const p=person(me),h=NOW.getHours(),g=h<12?'Good morning':h<18?'Good afternoon':'Good evening';
  const days=Object.keys(R.shifts).sort(),first=days[0]||nowKey,last=days[days.length-1]||nowKey;
  if(sel<first)sel=first;if(sel>last)sel=last;
@@ -457,7 +628,7 @@ function render(quiet){
  const times='<div class="times rise d5"><div class="th"><h2>Opening times</h2><span class="st '+(gs.open?'on':'')+'"><i></i>'+gs.txt+'</span></div><div class="hrow"><span class="hw2">Monday – Thursday</span><span class="ht">5:30am – 10pm</span></div><div class="hrow"><span class="hw2">Friday</span><span class="ht">5:30am – 8pm</span></div><div class="hrow"><span class="hw2">Saturday – Sunday</span><span class="ht">7:30am – 8pm</span></div>'+(holLive?'<h2 class="hh">Holiday opening times</h2><p class="hs">Thursday 24 December – Sunday 3 January</p>'+hol+'<p class="wish">Wishing all our members<br>a happy Christmas and a healthy New Year</p>':'')+'</div>';
  const wkTitle=dd(wd[0])+' '+(mon(wd[0])==mon(wd[6])?'':mon(wd[0]).slice(0,3)+' ')+'– '+dd(wd[6])+' '+mon(wd[6]);
  const mgr=p.mgr?mgrCard(wd):'';
- if(!put('<div class="top rise">'+rfBtn+logoImg+'</div><div class="rule rise d1"></div><p class="eyebrow rise d1">'+g+'</p><h1 class="rise d2">'+esc(p.n)+'.</h1>'+banner+(cv?'':hero)+(p.mgr?todayCard()+tdRota+clsFor(nowKey)+'<p class="od rise d4">Tap a day to see who is working and the classes</p>':onNowCard())+
+ if(!put('<div class="top rise">'+rfBtn+logoImg+'</div><div class="rule rise d1"></div><p class="eyebrow rise d1">'+g+'</p><h1 class="rise d2">'+esc(p.n)+'.</h1>'+banner+(cv?'':hero)+hcCard(p)+(p.mgr?todayCard()+tdRota+clsFor(nowKey)+'<p class="od rise d4">Tap a day to see who is working and the classes</p>':onNowCard())+
   '<div class="wk rise d3"><h2>'+wkTitle+'</h2><div class="nav"><button id="pv" '+(prevOK?'':'disabled')+' aria-label="Previous week">‹</button><button id="nx" '+(nextOK?'':'disabled')+' aria-label="Next week">›</button></div></div><div class="strip rise d3">'+chips+'</div>'+(p.mgr&&sel==nowKey?'':(so?'':dayHtml)+clsFor(sel))+
   (cv?'':'<div class="stats rise d4"><div class="stat"><b>'+(hrs%1?hrs.toFixed(2).replace(/0$/,''):hrs)+'</b><span>Hours this week</span></div><div class="stat"><b>'+nsh+'</b><span>Shifts this week</span></div></div>')+times+mgr+'<p class="so"><button id="sw">Sign out on this phone</button></p>'+footer(),quiet))return;
  bindRf();
@@ -465,13 +636,14 @@ function render(quiet){
  app.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{sel=b.dataset.k;render(true)});
  $('#pv').onclick=()=>{sel=keyOf(new Date(+dayOf(wd[0])-7*864e5));render(true)};
  $('#nx').onclick=()=>{sel=keyOf(new Date(+dayOf(wd[0])+7*864e5));render(true)};
+ const hg=$('#hcgo');if(hg)hg.onclick=hcOpen;
  const ak=$('#ack');if(ak)ak.onclick=ackChanges;
 }
 
 // ---- data: show the saved copy instantly, then refresh from the latest rota ----
 let lastKey=nowKey;
-function refresh(){if(document.activeElement&&document.activeElement.tagName=='INPUT')return;tick();if(nowKey!=lastKey){lastKey=nowKey;sel=nowKey}if(R||!stored('ff_key'))render(true);if(Date.now()-lastSync>240000)update()}
-start();
+function refresh(){if(document.activeElement&&/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName))return;tick();if(nowKey!=lastKey){lastKey=nowKey;sel=nowKey}if(R||!stored('ff_key'))render(true);if(Date.now()-lastSync>240000){update();hcSync()}}
+start().then(hcSync);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(Date.now()-lastSync>20000)lastSync=0;refresh()}});
 setInterval(()=>{if(!document.hidden)refresh()},60000);
 addEventListener('hashchange',()=>render(true));

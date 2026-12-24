@@ -7,6 +7,7 @@ Personal codes for the staff app.
   python scripts/staff_access.py reset <id>    # lost code: new one, the old one stops working
   python scripts/staff_access.py revoke <id>   # someone has left: their code stops working
   python scripts/staff_access.py phones <file> # WhatsApp numbers, {"id": "07..."}, readable by managers only
+  python scripts/staff_access.py checks <file> # who has the HACCP checks: {"url", "secret", "mode", "ids": [...]}
 
 The code is printed once and never stored, so write it down. Then commit staff_access.json to main and
 run the "Update rota" workflow: the change takes effect when that finishes.
@@ -18,7 +19,7 @@ CONFIG = os.path.join(seal.ROOT, "scripts", "rota_config.json")
 
 
 def main(argv):
-    if not argv or argv[0] not in ("list", "add", "reset", "revoke", "phones") or (argv[0] != "list" and len(argv) != 2):
+    if not argv or argv[0] not in ("list", "add", "reset", "revoke", "phones", "checks") or (argv[0] != "list" and len(argv) != 2):
         print(__doc__)
         return 2
     acc = seal.load_access()
@@ -39,12 +40,23 @@ def main(argv):
         seal.save_access(acc)
         print(f"{len(nums)} numbers locked for managers.")
         return 0
+    if cmd == "checks":      # pid is the file; it holds the secret, so keep it out of this public repo
+        link = json.load(open(pid, encoding="utf-8"))
+        names = {p["id"]: p["n"] for p in people if p["id"] in link["ids"] and p["id"] in acc["people"]}
+        if set(names) != set(link["ids"]):
+            print("No code yet, or not in rota_config.json:", ", ".join(sorted(set(link["ids"]) - set(names))))
+            return 1
+        seal.seal_checks(acc, link, names)
+        seal.save_access(acc)
+        print(f"Checks are on for {len(names)}, mode {link['mode']}{'' if link.get('url') else ', practice only (no link)'}.")
+        return 0
     has = pid in acc["people"]
     if cmd == "revoke":
         if not has:
             print(f"{pid} has no code.")
             return 1
         del acc["people"][pid]
+        acc.get("checks", {}).pop(pid, None)
         print(f"{pid}'s code is cancelled.")
     else:
         if pid not in ids:

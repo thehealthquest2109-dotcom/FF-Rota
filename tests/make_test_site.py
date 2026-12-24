@@ -27,12 +27,19 @@ rota = {"people": people, "shifts": shifts, "classes": classes, "from": "2026-12
 acc = {"salt": base64.b64encode(os.urandom(16)).decode(), "iter": seal.ITER, "people": {}}
 codes = {p["id"]: seal.issue(acc, p["id"]) for p in people}
 seal.seal_phones(acc, {p["id"]: f"07700 900{i:03}" for i, p in enumerate(people) if p["id"] != "lauren"}, ["peter", "aaron"])   # Ofcom's fictional numbers
+seal.seal_checks(acc, {"mode": "test"}, {"peter": "Peter"})   # practice only, as at launch
 write = lambda name, s: open(os.path.join(out, name), "w", encoding="utf-8").write(s)
 sealed = seal.dumps(seal.seal(rota, acc))
 assert all(seal.open_sealed(sealed, c) == (i, rota) for i, c in codes.items())
 write("rota.json", sealed)
 write("test_codes.json", json.dumps({"codes": codes, "keys": {i: seal.b64(seal.code_key(c, acc)) for i, c in codes.items()}, "rota": rota}))
 assert json.loads(sealed)["v"] == seal.FORMAT and not any(p["n"] in sealed for p in people)
+names = {p["id"]: p["n"] for p in people if p["id"] in ("peter", "tom", "tommy")}
+for mode in ("test", "live"):   # checks_suite.py sends these to haccp_server.js, never to Google
+    seal.seal_checks(acc, {"mode": mode, "secret": "test-secret", "url": "https://script.google.com/macros/s/abc-123/exec"}, names)
+    write(f"checks_{mode}.json", seal.dumps(seal.seal(rota, acc)))
+seal.seal_checks(acc, {"mode": "test"}, {"peter": "Peter"})
+write("pass.json", json.dumps({"good": seal.pass_for("test-secret", "tom", "Tom", "test")}))
 import copy
 changed = copy.deepcopy(rota); own = next(s for k in sorted(changed["shifts"]) if "2026-12-22" <= k <= "2026-12-30" for s in changed["shifts"][k] if s["id"] == "dylan"); own["b"] = "23:00" if own["a"] >= "11:00" else own["b"]; own["a"] = "11:00"
 write("changed.json", seal.dumps(seal.seal(changed, acc)))

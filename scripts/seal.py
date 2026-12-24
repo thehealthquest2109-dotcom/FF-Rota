@@ -8,7 +8,7 @@ How it works
   So the GitHub Action needs no codes, and removing someone from staff_access.json shuts them out
   from the next update onwards.
 """
-import base64, json, os, re, secrets
+import base64, hmac, json, os, re, secrets
 
 from cryptography.hazmat.primitives import hashes, serialization as ser
 from cryptography.hazmat.primitives.asymmetric import padding, rsa
@@ -55,6 +55,7 @@ def issue(acc, pid):
     pub = priv.public_key().public_bytes(ser.Encoding.DER, ser.PublicFormat.SubjectPublicKeyInfo)
     iv = secrets.token_bytes(12)
     acc.get("tel", {}).get("keys", {}).pop(pid, None)   # a new lock cannot open the old phone list: run 'phones' again
+    acc.get("checks", {}).pop(pid, None)                # nor the old checks link: run 'checks' again
     acc["people"][pid] = {"pub": b64(pub), "iv": b64(iv),
                           "priv": b64(AESGCM(code_key(code, acc)).encrypt(iv, pkcs8, None))}
     return code
@@ -73,6 +74,29 @@ def seal_phones(acc, phones, managers):
     key, iv = AESGCM.generate_key(256), secrets.token_bytes(12)
     acc["tel"] = {"iv": b64(iv), "data": b64(AESGCM(key).encrypt(iv, dumps(clean).encode(), None)),
                   "keys": {m: b64(ser.load_der_public_key(unb64(acc["people"][m]["pub"])).encrypt(key, OAEP)) for m in managers}}
+
+
+def pass_for(secret, pid, name, mode):
+    """The pass the checks script (haccp.gs) asks for. It proves who is saving, and to which sheet."""
+    return hmac.new(secret.encode(), f"{pid}|{name}|{mode}".encode(), "sha256").hexdigest()
+
+
+def seal_checks(acc, link, names):
+    """Turn on the HACCP checks for some people. link: {"url", "secret", "mode"}; no url means practice only.
+    mode is "test" (the test copy) or "live". names: {id: name}. Everyone else loses them."""
+    if link.get("mode") not in ("test", "live"):
+        raise ValueError('mode must be "test" or "live".')
+    if link.get("url") and not re.fullmatch(r"https://script\.google\.com/macros/s/[\w-]+/exec", link["url"]):
+        raise ValueError("The link should look like https://script.google.com/macros/s/.../exec")
+    acc["checks"] = {}
+    for pid, name in names.items():
+        mine = {"mode": link["mode"]}
+        if link.get("url"):
+            mine.update(url=link["url"], pass_=pass_for(link["secret"], pid, name, link["mode"]))
+            mine["pass"] = mine.pop("pass_")
+        key, iv = AESGCM.generate_key(256), secrets.token_bytes(12)
+        acc["checks"][pid] = {"k": b64(ser.load_der_public_key(unb64(acc["people"][pid]["pub"])).encrypt(key, OAEP)),
+                              "iv": b64(iv), "d": b64(AESGCM(key).encrypt(iv, dumps(mine).encode(), None))}
 
 
 def pack(d):
@@ -104,7 +128,8 @@ def seal(data, acc):
             continue
         pub = ser.load_der_public_key(unb64(a["pub"]))
         ck = acc.get("tel", {}).get("keys", {}).get(pid)
-        who.append({**({"c": ck} if ck else {}), "iv": a["iv"], "p": a["priv"], "k": b64(pub.encrypt(dumps({"id": pid, "k": b64(key)}).encode(), OAEP))})
+        ch = acc.get("checks", {}).get(pid)
+        who.append({**({"c": ck} if ck else {}), **({"h": ch} if ch else {}), "iv": a["iv"], "p": a["priv"], "k": b64(pub.encrypt(dumps({"id": pid, "k": b64(key)}).encode(), OAEP))})
     if not who:
         raise ValueError("Nobody has a code, so nobody could open the app. Run scripts/staff_access.py add <id>.")
     tel = acc.get("tel")

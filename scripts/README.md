@@ -40,6 +40,12 @@ anywhere, only their locks (`staff_access.json`), so a lost code is replaced, no
 - WhatsApp numbers: put `{"id": "07..."}` in a file outside this repo and run `python scripts/staff_access.py phones <file>`.
   Only managers' codes can open them. Run it again after resetting a manager's code or when a number changes.
 
+- HACCP checks: `haccp.gs` saves them to the FF HACCP sheets. It is a web app in Peter's own Google account (runs as him, access: anyone);
+  the pasted copy holds a secret and sheet ids, so keep that copy out of this repo. Put `{"url", "secret", "mode": "test" or "live", "ids": [...]}`
+  in a file outside this repo and run `python scripts/staff_access.py checks <file>`. Leave out `url` for practice on the phone only.
+  The file lists everyone who should have the checks: anyone not in it loses them. Run it again after resetting someone's code.
+  A leaver's pass still works if they copied it out of the app, so change the secret in both places if that matters.
+
 Then commit to main and run the "Update rota" workflow. The change takes effect when it finishes. A phone that is
 offline keeps the last rota it saw until it is next online.
 

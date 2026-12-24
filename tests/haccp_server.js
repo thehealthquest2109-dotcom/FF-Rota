@@ -1,0 +1,40 @@
+// Runs scripts/haccp.gs against a pretend Google Sheet, for checks_suite.py. Usage: node tests/haccp_server.js 8766
+const fs = require('fs'), path = require('path'), vm = require('vm'), crypto = require('crypto'), http = require('http');
+const code = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'haccp.gs'), 'utf8').replace('PASTE_SECRET', 'test-secret')
+  .replace('PASTE_TEST_SHEET_ID', 'TEST').replace('PASTE_TEMPLATE_SHEET_ID', 'TPL').replace('PASTE_FOLDER_ID', 'DIR');
+const blank = { A1: 'FF HACCP Daily Sheet', A2: 'Date: insert date here', A7: 'Opening', A8: '16:00', H7: '6:00', H8: '8:00', H9: '10:00', H10: '12:00',
+  H11: '14:00', H12: '16:00', H13: '20:00', A13: 'Toilets', A14: 'Coffee Bar', A15: 'Cardio Area', A16: 'Studio', A17: 'Workshop', H18: 'Whole Milk',
+  H19: 'Semi-Skimmed Milk', H20: 'Oat Milk', A21: 'Location', B21: 'Emptied? Y/N', A22: 'Black unit', B24: 'Filled? Y/N', A25: 'Black unit',
+  A30: 'Floors and food areas clear', A31: 'Food sealed and off the floor', A32: 'Bins lidded and emptied', A33: 'Back door, doors and windows closed',
+  A38: 'Any other issues to report to a manager:', A42: 'Completed by:' };
+let books, mail, now = Date.now();
+class Tab {
+  constructor(name, v) { this.name = name; this.v = { ...v }; this.n = {}; }
+  getName() { return this.name; } setName(n) { this.name = n; return this; }
+  copyTo(b) { const t = new Tab('Copy of ' + this.name, this.v); b.tabs.push(t); return t; }
+  getRange(a) { const t = this;
+    if (a.includes(':')) { const grid = o => [...Array(42)].map((_, i) => [...'ABCDEFGHIJK'].map(c => String(o[c + (i + 1)] ?? '')));
+      return { getDisplayValues: () => grid(t.v), getNotes: () => grid(t.n) }; }
+    return { setValue(x) { t.v[a] = typeof x == 'string' && x[0] == "'" ? x.slice(1) : x; if (typeof x == 'string' && x[0] == '=') t.v[a] = 'FORMULA RAN'; return this; }, getNote: () => t.n[a] || '', setNote(x) { t.n[a] = x; return this; } }; }
+}
+class Book { constructor(id, name, tabs) { Object.assign(this, { id, name, tabs }); } getId() { return this.id; } getName() { return this.name; } getSheets() { return this.tabs; }
+  getSheetByName(n) { return this.tabs.find(t => t.name == n) || null; } setActiveSheet(t) { this.a = t; } moveActiveSheet(p) { this.tabs = this.tabs.filter(t => t != this.a); this.tabs.splice(p - 1, 0, this.a); } }
+const reset = () => { cache = {}; books = { TEST: new Book('TEST', 'test', [new Tab('How to Use', {})]), TPL: new Book('TPL', 'FF HACCP - Template', [new Tab('How to Use', {}), new Tab('TEMPLATE', blank)]) }; };
+let cache = {}; reset();
+const file = b => ({ getName: () => b.name, getId: () => b.id, getEditors: () => ['r'], makeCopy(n) { const c = new Book('N' + Object.keys(books).length, n, b.tabs.map(t => new Tab(t.name, t.v))); c.editors = []; books[c.id] = c; return { ...file(c), addEditor: u => c.editors.push(u) }; } });
+class Clock extends Date { constructor(...a) { a.length ? super(...a) : super(now); } }
+const g = { Date: Clock, console: { error: e => console.log('script error', e), log() {} }, ContentService: { MimeType: {}, createTextOutput: s => ({ s, setMimeType() { return this; } }) },
+  Utilities: { Charset: {}, computeHmacSha256Signature: (t, k) => [...crypto.createHmac('sha256', k).update(t).digest()].map(b => b > 127 ? b - 256 : b),
+    formatDate(d, z, f) { const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: z, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(d).map(x => [x.type, x.value]));
+      return f.replace('yyyy', p.year).replace('MMM', 'JanFebMarAprMayJunJulAugSepOctNovDec'.substr((p.month - 1) * 3, 3)).replace('MM', p.month).replace('dd', p.day).replace(/\bd\b/, +p.day).replace('HH', p.hour).replace('mm', p.minute); } },
+  LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) }, CacheService: { getScriptCache: () => ({ get: k => cache[k] || null, put: (k, v) => { cache[k] = v; } }) },
+  SpreadsheetApp: { openById: id => { if (!books[id]) throw new Error('no book ' + id); return books[id]; }, flush() {} }, MimeType: {},
+  DriveApp: { getFolderById: () => ({ getFilesByType: () => { const l = Object.values(books).map(file); return { hasNext: () => l.length > 0, next: () => l.shift() }; } }), getFileById: id => file(books[id]) } };
+vm.createContext(g); vm.runInContext(code, g);
+http.createServer((q, r) => { let b = ''; q.on('data', c => b += c).on('end', () => {
+  r.setHeader('Access-Control-Allow-Origin', '*');
+  if (q.url == '/dump') return r.end(JSON.stringify(books));
+  if (q.url == '/reset') { reset(); return r.end(); }
+  if (q.url == '/now') { now = +b; return r.end(); }
+  if (q.url == '/set') { const { book, tab, cells } = JSON.parse(b), B = books[book]; let t = B.getSheetByName(tab); if (!t) B.tabs.push(t = new Tab(tab, blank)); Object.assign(t.v, cells); return r.end(); }
+  r.end(g.doPost({ postData: { contents: b } }).s); }); }).listen(+process.argv[2] || 8766);
