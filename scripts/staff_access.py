@@ -7,7 +7,7 @@ Personal codes for the staff app.
   python scripts/staff_access.py reset <id>    # lost code: new one, the old one stops working
   python scripts/staff_access.py revoke <id>   # someone has left: their code stops working
   python scripts/staff_access.py phones <file> # WhatsApp numbers, {"id": "07..."}, readable by managers only
-  python scripts/staff_access.py checks <file> # who has the HACCP checks: {"url", "secret", "mode", "ids": [...]}, and if wanted "from": {id: date}, "quiet": [ids]
+  python scripts/staff_access.py checks <file> # who has the HACCP checks: {"url", "secret", "mode", "ids": [...]}, and if wanted "from": {id: date}, "view": [ids]
 
 The code is printed once and never stored, so write it down. Then commit staff_access.json to main and
 run the "Update rota" workflow: the change takes effect when that finishes.

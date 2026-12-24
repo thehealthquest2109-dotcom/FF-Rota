@@ -494,7 +494,7 @@ const psCan=()=>'serviceWorker'in navigator&&'PushManager'in window&&'Notificati
 const psApple=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Mac/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
 async function psSub(){return(await navigator.serviceWorker.ready).pushManager.getSubscription()}
 // on each start: is it on, and does the script still know this phone (its address can change)
-async function psCheck(){if(!HC||!HC.url||HC.quiet||!me)return;
+async function psCheck(){if(!HC||!HC.url||HC.view||!me)return;
  if(!psCan()){ps=psApple()?'home':'no';return}
  if(Notification.permission=='denied'){ps='blocked';return}
  const who=me;try{const s=await psSub();if(me!=who)return;ps=s&&stored('ff_push')==me?'on':'off';if(ps=='on'){const r=await hcCall({op:'sub',ep:s.endpoint,quiet:1});if(r.stop)ps='off'}}catch(e){}}
@@ -519,7 +519,7 @@ function psCard(){if(!HC||!HC.url||!hcDay.push||!ps||ps=='no')return'';
  return'<div class="card ps"><h2>Reminders</h2>'+x+(psMsg?'<p class="sm" role="status"><b>'+esc(psMsg)+'</b></p>':'')+(ps=='off'?'<button type="button" class="go" id="pson"'+(psBusy?' disabled':'')+'>'+(psBusy?'Turning on\u2026':'Turn on reminders')+'</button>':ps=='on'?'<button type="button" class="lk" id="psoff">Turn off reminders</button>':'')+'</div>'}
 function psBind(){const a=$('#pson'),b=$('#psoff');if(a)a.onclick=psOn;if(b)b.onclick=psOff}
 
-function hcSave(t,cells){
+function hcSave(t,cells){if(HC.view)return; // an overview only
  const{c}=hcLoad(),seen={};for(const k in cells)if(k!='A36'&&k!='A39')seen[k]=c[k]||'';
  const q={uid:Date.now().toString(36)+Math.random().toString(36).slice(2,8),me,day:nowKey,at:new Date().toISOString(),n:t.n,cells,seen,hours:hr(nowKey)};
  if(HC.url){if(!keepLS(HCQ,[...hcOut(),q])){hcMsg='This phone is out of space, so that was not saved.';return render(true)}hcSync()}
@@ -531,9 +531,9 @@ function hcCard(p){
  if(!p.mgr&&!mine(nowKey).some(s=>s.t=='f'))return''; // staff see it on the days they work
  const{c}=hcLoad(),n=T.filter(t=>t.done(c)).length,now=T.filter(t=>['due','late'].includes(hcState(t,c))),nx=T.find(t=>hcState(t,c)=='later');
  return'<div class="card hc rise d2" id="hc"><h2>HACCP checks</h2><p class="sm">'+n+' of '+T.length+' done today'+(HC.url?'':'. Practice only')+(hcDay.push&&(ps=='off'||ps=='home')?'. Reminders are off, turn them on in checks':'')+'</p>'+
- (now.length?now.slice(0,4).map(t=>'<div class="ht2 '+hcState(t,c)+'"><b>'+t.n+'</b><span>'+(hcState(t,c)=='late'?'Late, due '+hcWhen(t).toLowerCase():hcWhen(t))+'</span></div>').join('')+(now.length>4?'<p class="sm">and '+(now.length-4)+' more to do now</p>':'')
-  :'<div class="ht2"><b>Nothing to do right now</b>'+(nx?'<span>Next: '+nx.n.toLowerCase()+', '+hcWhen(nx).toLowerCase()+'</span>':'')+'</div>')+
- '<button class="go" id="hcgo">Open checks</button></div>';
+ (now.length?now.slice(0,4).map(t=>'<div class="ht2 '+hcState(t,c)+'"><b>'+t.n+'</b><span>'+(hcState(t,c)=='late'?'Late, due '+hcWhen(t).toLowerCase():hcWhen(t))+'</span></div>').join('')+(now.length>4?'<p class="sm">and '+(now.length-4)+' more '+(HC.view?'not done yet':'to do now')+'</p>':'')
+  :'<div class="ht2"><b>'+(HC.view?'Nothing due right now':'Nothing to do right now')+'</b>'+(nx?'<span>Next: '+nx.n.toLowerCase()+', '+hcWhen(nx).toLowerCase()+'</span>':'')+'</div>')+
+ '<button class="go" id="hcgo">'+(HC.view?'See all checks':'Open checks')+'</button></div>';
 }
 function hcForm(t,c){
  const v=k=>form[k]!==undefined?form[k]:(c[k]||''),yn=(k,l,bad)=>'<div class="yn" role="group" aria-label="'+esc(l)+'">'+['Y','N'].map(x=>'<button type="button" data-yn="'+k+'" data-v="'+x+'" aria-pressed="'+(v(k)==x)+'" class="'+(v(k)==x?x==bad?'bad':'on':'')+'">'+(x=='Y'?'Yes':'No')+'</button>').join('')+'</div>';
@@ -578,19 +578,19 @@ function hcScreen(quiet){
  const val=t=>t.kind=='fridge'?(c['B'+t.r]&&c['C'+t.r]?c['B'+t.r]+'\u00b0 and '+c['C'+t.r]+'\u00b0':c['E'+t.r]):t.kind=='toilet'?(c['J'+t.r]=='Missed'?'Missed':c['I'+t.r]=='N'?'Not OK':''):'';
  const item=t=>{const s=st(t),k=cellOf(t),o=openT==t.id,who=hcWho(t),x=val(t);
   const sub=s=='done'?[x&&esc(x),c[k]&&esc(c[k])+(w[k]?', '+w[k]:'')].filter(Boolean).join(' \u00b7 ')||'In the sheet, no name':(s=='late'?'<em>Late.</em> ':'')+(who.length?hcName(who):'Nobody on the rota');
-  return'<div class="hi '+s+(o?' op':'')+(who.includes(me)&&s!='done'?' my':'')+'"><button type="button" class="hb" data-t="'+t.id+'" aria-expanded="'+o+'"><i aria-hidden="true">'+(s=='done'?'\u2713':'')+'</i><span><b>'+t.n+'</b><small>'+sub+'</small></span><u>'+hcWhen(t)+'</u></button>'+(o?hcForm(t,c):'')+'</div>'};
+  return'<div class="hi '+s+(o?' op':'')+(who.includes(me)&&s!='done'?' my':'')+'">'+(HC.view?'<div class="hb">':'<button type="button" class="hb" data-t="'+t.id+'" aria-expanded="'+o+'">')+'<i aria-hidden="true">'+(s=='done'?'\u2713':'')+'</i><span><b>'+t.n+'</b><small>'+sub+'</small></span><u>'+hcWhen(t)+'</u>'+(HC.view?'</div>':'</button>')+(o?hcForm(t,c):'')+'</div>'};
  const sec=(l,f)=>{const x=T.filter(f);return x.length?'<h2 class="hh">'+l+'</h2>'+x.map(item).join(''):''};
  const notes=[c.A36&&'<p><b>Pests</b> '+esc(c.A36)+'</p>',c.A39&&'<p><b>For a manager</b> '+esc(c.A39)+'</p>'].filter(Boolean).join('');
  const mode=!HC.url?'<div class="att warn"><i></i><span><b>Practice.</b> Checks are saved on this phone only. Keep filling in the HACCP sheet.</span></div>':HC.mode=='test'?'<div class="att warn"><i></i><span><b>Test.</b> Checks go to the test copy. Keep filling in the real HACCP sheet.</span></div>':'';
  const net=wait&&!hcBusy&&hcStale?'<div class="att warn"><i></i><span>No connection. '+wait+' saved on this phone, and will send by '+(wait==1?'itself':'themselves')+'.</span></div>':hcStale?'<div class="att warn"><i></i><span>Could not reach the sheet. This is what this phone last saw.</span></div>':wait?'<p class="sm cn">Sending\u2026</p>':'';
  const y=scrollY;
  if(!put('<div class="top"><button class="rf" id="hcback" aria-label="Back to the rota">\u2039</button>'+logoImg+'</div><div class="rule"></div><p class="eyebrow">'+dow(nowKey)+' '+dd(nowKey)+' '+mon(nowKey)+'</p><h1>Checks.</h1>'+mode+(hcMsg?'<div class="att warn" role="alert"><i></i><span>'+esc(hcMsg)+'</span></div>':'')+net+
-  (T.length?'<p class="sub">'+T.filter(t=>st(t)=='done').length+' of '+T.length+' done</p>'+(ps=='on'?'':psCard())+sec('To do now',t=>['due','late'].includes(st(t)))+sec('Later today',t=>st(t)=='later')+sec('Done',t=>st(t)=='done'):'<p class="sub">The gym is closed today, so there is nothing to check.</p>')+
+  (T.length?'<p class="sub">'+T.filter(t=>st(t)=='done').length+' of '+T.length+' done</p>'+(ps=='on'?'':psCard())+sec(HC.view?'Not done yet':'To do now',t=>['due','late'].includes(st(t)))+sec('Later today',t=>st(t)=='later')+sec('Done',t=>st(t)=='done'):'<p class="sub">The gym is closed today, so there is nothing to check.</p>')+
   (notes?'<div class="card nt">'+notes+'</div>':'')+(ps=='on'?psCard():''),quiet))return;
  scrollTo(0,y);
  psBind();
  $('#hcback').onclick=()=>history.state&&history.state.checks?history.back():hcLeave();
- app.querySelectorAll('.hb').forEach(b=>b.onclick=()=>{const o=openT==b.dataset.t;openT=o?null:b.dataset.t;form={};hcMsg='';render(true)});
+ app.querySelectorAll('button.hb').forEach(b=>b.onclick=()=>{const o=openT==b.dataset.t;openT=o?null:b.dataset.t;form={};hcMsg='';render(true)});
  const f=$('#hcf');if(!f)return;const t=T.find(x=>x.id==f.dataset.t);
  const grab=()=>f.querySelectorAll('[data-f]').forEach(i=>{form[i.dataset.f]=i.value});
  f.querySelectorAll('[data-f]').forEach(i=>i.oninput=()=>{form[i.dataset.f]=i.value;form.err=''});

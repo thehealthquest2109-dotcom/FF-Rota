@@ -2,7 +2,7 @@
 // The app itself opens from the copy on the phone, at once, and is refreshed in the background.
 // rota.json is never kept here: the page fetches it and keeps its own locked copy for when there is no signal.
 // Change the number in CACHE whenever index.html changes, so phones pick the new version up straight away.
-const CACHE = 'ff-team-v11';
+const CACHE = 'ff-team-v12';
 const CORE = ['./', 'index.html', 'manifest.webmanifest', 'fonts/cormorant.woff2', 'fonts/jost.woff2',
   'icons/ff-logo-192.png', 'icons/ff-logo-180.png', 'icons/ff-wordmark.png'];
 

@@ -85,7 +85,7 @@ def pass_for(secret, pid, name, mode):
 def seal_checks(acc, link, names):
     """Turn on the HACCP checks for some people. link: {"url", "secret", "mode"}; no url means practice only.
     mode is "test" (the test copy) or "live". names: {id: name}. Everyone else loses them.
-    link may also have "from": {id: "yyyy-mm-dd"}, the day someone's checks first show, and "quiet": [ids], who is not offered reminders."""
+    link may also have "from": {id: "yyyy-mm-dd"}, the day someone's checks first show, and "view": [ids], who gets an overview only: nothing to fill in, no reminders."""
     if link.get("mode") not in ("test", "live"):
         raise ValueError('mode must be "test" or "live".')
     if link.get("url") and not re.fullmatch(r"https://script\.google\.com/macros/s/[\w-]+/exec", link["url"]):
@@ -99,8 +99,8 @@ def seal_checks(acc, link, names):
         start = link.get("from", {}).get(pid)
         if start:
             mine["from"] = dt.date.fromisoformat(start).isoformat()
-        if pid in link.get("quiet", []):
-            mine["quiet"] = 1
+        if pid in link.get("view", []):
+            mine["view"] = 1
         key, iv = AESGCM.generate_key(256), secrets.token_bytes(12)
         acc["checks"][pid] = {**({"from": start} if start else {}), "k": b64(ser.load_der_public_key(unb64(acc["people"][pid]["pub"])).encrypt(key, OAEP)),
                               "iv": b64(iv), "d": b64(AESGCM(key).encrypt(iv, dumps(mine).encode(), None))}
