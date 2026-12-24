@@ -429,7 +429,7 @@ function footer(){
 // ---- HACCP checks: today's food safety and cleaning checks, saved to the FF HACCP sheet (scripts/haccp.gs) ----
 // Shown only to people whose lock carries a checks link (scripts/staff_access.py checks). No link inside it = practice on this phone.
 let HC=null,page='home',openT=null,form={},hcMsg='',hcDay={day:'',cells:{},times:{}},hcBusy=null,hcStale=false;
-const HCD='ff_hc_day',HCQ='ff_hc_out';
+const HCD='ff_hc_day2',HCQ='ff_hc_out';
 const YN=(k,q,o)=>({k,q,t:'yn',...o});
 function hcTasks(k){
  const h=hr(k);if(!h)return[];
@@ -442,11 +442,11 @@ function hcTasks(k){
  add('bins','Empty the bins',a,{...opening,all:'All emptied',rows:[row(13,'Toilets'),row(14,'Coffee bar'),row(15,'Cardio area'),row(16,'Studio'),row(17,'Workshop')],help:'Emptied, with a new bag in.',done:c=>[13,14,15,16,17].every(n=>c['B'+n])});
  const pest=(n,l)=>[YN('D'+n,l,{who:'F'+n,lab:'OK?'}),YN('E'+n,l,{who:'F'+n,lab:'Signs of pests?',bad:'Y'})];
  add('pest','Pest check',a,{...opening,all:'All OK, no signs of pests',rows:[...pest(30,'Floors and food areas clear'),...pest(31,'Food sealed and off the floor'),...pest(32,'Bins lidded and emptied'),...pest(33,'Back door, doors and windows closed')],help:'Look for droppings, gnaw marks, damaged packaging, insects or smells.',done:c=>[30,31,32,33].every(n=>c['D'+n]&&c['E'+n])});
- if(dayOf(k).getUTCDay()==1)add('pestw','Weekly pest check',a,{...opening,when:'Today',late:b,all:'All OK, no signs of pests',rows:pest(34,'Behind and under equipment, storage, room edges, bin area, gaps around doors and pipes'),done:c=>c.D34&&c.E34});
- [6,8,10,12,14,16,20].forEach((x,i)=>{if(x*60>=a&&x*60<=b)add('t'+x,'Toilets',x*60,{r:7+i,kind:'toilet',done:c=>c['I'+(7+i)]||c['K'+(7+i)],help:'Clean, with soap, paper and hand towels.'})});
+ if(dayOf(k).getUTCDay()==1)add('pestw','Weekly pest check',a,{...opening,all:'All OK, no signs of pests',rows:pest(34,'Behind and under equipment, storage, room edges, bin area, gaps around doors and pipes'),done:c=>c.D34&&c.E34});
+ for(let x=a,i=0;x<b&&i<9;x+=120,i++){const r=7+i;add('t'+i,'Toilets',x,{r,kind:'toilet',done:c=>c['I'+r]||c['K'+r],help:'Clean, with soap, paper and hand towels.'})}
  if(960>=a&&960<=b)add('f2','Fridge temperatures',960,fridge(8));
  add('water2','Empty the water dispenser',b,{...closing,rows:[row(22,'Black unit emptied')],done:c=>c.B22});
- add('milk','Milk stock',b,{...closing,kind:'milk',help:'Count what is left. Halves are fine, such as 2.5.',done:c=>[18,19,20].every(n=>c['I'+n])});
+ add('milk','Milk stock',b,{...closing,kind:'milk',help:'Count what is left. Halves are fine, such as 2.5.',done:c=>[20,21,22].every(n=>c['I'+n])});
  add('sign','Sign off the day',b,{...closing,kind:'sign',done:c=>c.B42});
  return T.sort((x,y)=>x.at-y.at);
 }
@@ -476,7 +476,7 @@ async function hcRun(){const who=me,day=nowKey,take=r=>{hcDay={day,mode:HC.mode+
  try{
   let q,got=false;
   while((q=hcOut().find(x=>x.me==who))){
-   const r=await hcCall({op:'save',day:q.day,cells:q.cells,seen:q.seen,at:q.at,uid:q.uid});if(me!=who)return;
+   const r=await hcCall({op:'save',day:q.day,cells:q.cells,seen:q.seen,hours:q.hours,at:q.at,uid:q.uid});if(me!=who)return;
    if(!r.ok&&!r.stop)throw 0;
    keepLS(HCQ,hcOut().filter(x=>x.uid!=q.uid));
    if(!r.ok)hcMsg=q.n+' was not saved. '+r.error;
@@ -488,7 +488,7 @@ async function hcRun(){const who=me,day=nowKey,take=r=>{hcDay={day,mode:HC.mode+
 }
 function hcSave(t,cells){
  const{c}=hcLoad(),seen={};for(const k in cells)if(k!='A36'&&k!='A39')seen[k]=c[k]||'';
- const q={uid:Date.now().toString(36)+Math.random().toString(36).slice(2,8),me,day:nowKey,at:new Date().toISOString(),n:t.n,cells,seen};
+ const q={uid:Date.now().toString(36)+Math.random().toString(36).slice(2,8),me,day:nowKey,at:new Date().toISOString(),n:t.n,cells,seen,hours:hr(nowKey)};
  if(HC.url){if(!keepLS(HCQ,[...hcOut(),q])){hcMsg='This phone is out of space, so that was not saved.';return render(true)}hcSync()}
  else{hcApply(hcDay.cells,hcDay.times,q);keepLS(HCD,hcDay)}
  openT=null;form={};hcMsg='';render(true);
@@ -509,7 +509,7 @@ function hcForm(t,c){
  let h=t.help?'<p class="sm">'+t.help+'</p>':'';
  if(t.kind=='fridge')h+=num('B'+t.r,'Drinks fridge','\u00b0C')+num('C'+t.r,'Milk fridge','\u00b0C')+(form.hot?'<p class="alert">Above 8\u00b0C. Move the food to a cold fridge, tell Peter, and write what you did.</p>'+txt('E'+t.r,'What did you do?'):'');
  else if(t.kind=='toilet')h+='<div class="ro"><span>Clean and stocked?</span>'+yn('I'+t.r,'Clean and stocked?','N')+'</div>'+txt('J'+t.r,v('I'+t.r)=='N'?'What was wrong, and what did you do?':'Anything to note? (optional)');
- else if(t.kind=='milk')h+=[[18,'Whole milk'],[19,'Semi-skimmed milk'],[20,'Oat milk']].map(([n,l])=>'<div class="mk">'+num('I'+n,l)+'<div class="ro"><span>Reorder?</span>'+yn('J'+n,l+', reorder?')+'</div></div>').join('');
+ else if(t.kind=='milk')h+=[[20,'Whole milk'],[21,'Semi-skimmed milk'],[22,'Oat milk']].map(([n,l])=>'<div class="mk">'+num('I'+n,l)+'<div class="ro"><span>Reorder?</span>'+yn('J'+n,l+', reorder?')+'</div></div>').join('');
  else if(t.kind=='sign'){const miss=hcTasks(nowKey).filter(x=>x.id!='sign'&&!x.done(c));
   h+=(miss.length?'<p class="alert">Not done yet: '+miss.map(x=>x.n.toLowerCase()+' ('+hcWhen(x).toLowerCase()+')').join(', ')+'.</p>':'<p class="sm">Every check is done.</p>')+txt('A39','Anything to tell a manager? (optional)')}
  else{ if(t.all)h+='<button type="button" class="all" id="hcall">'+t.all+'</button>';
@@ -530,7 +530,7 @@ function hcSubmit(t){ // check what was typed, then save. Returns nothing; probl
   out['B'+t.r]=a;out['C'+t.r]=b;out['D'+t.r]=hot?'N':'Y';if(hot||c['E'+t.r])out['E'+t.r]=hot?v('E'+t.r):'';out['F'+t.r]=n}
  else if(t.kind=='toilet'){const y=v('I'+t.r);if(!y)return bad('Choose yes or no.');const j=(form['J'+t.r]||'').trim();if(y=='N'&&!j)return bad('Write what was wrong and what you did.');
   out['I'+t.r]=y;if(j||c['J'+t.r])out['J'+t.r]=j;out['K'+t.r]=n}
- else if(t.kind=='milk'){for(const r of[18,19,20]){const x=num('I'+r,0,200);if(x===null)return bad('Type how many of each milk are left. Use 0 for none.');if(!v('J'+r))return bad('Choose yes or no for each reorder.');out['I'+r]=x;out['J'+r]=v('J'+r);out['K'+r]=n}}
+ else if(t.kind=='milk'){for(const r of[20,21,22]){const x=num('I'+r,0,200);if(x===null)return bad('Type how many of each milk are left. Use 0 for none.');if(!v('J'+r))return bad('Choose yes or no for each reorder.');out['I'+r]=x;out['J'+r]=v('J'+r);out['K'+r]=n}}
  else if(t.kind=='sign'){out.B42=n;const x=(form.A39||'').trim();if(x)out.A39=x}
  else{for(const r of t.rows){const y=v(r.k);if(!y)return bad('Choose yes or no for every line.');out[r.k]=y;out[r.who]=n}
   if(t.rows.some(r=>r.bad&&out[r.k]=='Y')){const x=(form.A36||'').trim();if(!x)return bad('Write what you found, where, and what you did.');out.A36=x}
@@ -541,7 +541,7 @@ function hcScreen(quiet){
  const{c,w}=hcLoad(),T=hcTasks(nowKey),el=document.activeElement;
  if(quiet===true&&el&&/^(INPUT|TEXTAREA)$/.test(el.tagName)&&!form.err)return; // never redraw under someone's typing
  const wait=hcOut().filter(q=>q.me==me).length,st=t=>hcState(t,c);
- const cellOf=t=>t.kind=='sign'?'B42':t.kind=='toilet'?'K'+t.r:t.kind=='fridge'?'F'+t.r:t.kind=='milk'?'K18':t.rows[0].who;
+ const cellOf=t=>t.kind=='sign'?'B42':t.kind=='toilet'?'K'+t.r:t.kind=='fridge'?'F'+t.r:t.kind=='milk'?'K20':t.rows[0].who;
  const val=t=>t.kind=='fridge'?(c['B'+t.r]&&c['C'+t.r]?c['B'+t.r]+'\u00b0 and '+c['C'+t.r]+'\u00b0':c['E'+t.r]):t.kind=='toilet'?(c['J'+t.r]=='Missed'?'Missed':c['I'+t.r]=='N'?'Not OK':''):'';
  const item=t=>{const s=st(t),k=cellOf(t),o=openT==t.id,who=hcWho(t),x=val(t);
   const sub=s=='done'?[x&&esc(x),c[k]&&esc(c[k])+(w[k]?', '+w[k]:'')].filter(Boolean).join(' \u00b7 ')||'In the sheet, no name':(s=='late'?'<em>Late.</em> ':'')+(who.length?hcName(who):'Nobody on the rota');

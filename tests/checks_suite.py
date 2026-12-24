@@ -44,25 +44,25 @@ async def main():
     ok(not calls and not tab("22/12"),"practice stayed on the phone"); ok(not p.errs,f"errors {p.errs}"); await c.close()
     # a full weekday, cell by cell
     srv("/reset"); c,p,net=await page(b,"2026-12-21T05:45:00","tom","checks_test.json"); await p.click("#hcgo"); await settle(p)
-    ids=await p.evaluate("()=>hcTasks(nowKey).map(t=>t.id)"); ok(set(ids)=={"f1","water1","bins","pest","pestw","t6","t8","t10","t12","t14","t16","t20","f2","water2","milk","sign"},f"Monday tasks {ids}")
+    ids=await p.evaluate("()=>hcTasks(nowKey).map(t=>t.id)"); ok(set(ids)=={"f1","water1","bins","pest","pestw",*[f"t{i}" for i in range(9)],"f2","water2","milk","sign"},f"Monday tasks {ids}")
     ok(not tab("21/12"),"just looking makes no tab")
     await open_(p,"f1"); await p.click("#hcf .go[type=submit]"); ok("both temperatures" in await p.inner_text(".er"),"blank temperature refused")
     await p.fill('[data-f=B7]','9,1'); await p.fill('[data-f=C7]','4.2'); await p.click("#hcf .go[type=submit]"); ok(await p.locator('[data-f=E7]').count()==1 and await p.input_value('[data-f=B7]')=="9,1","hot fridge asks for action")
     await p.fill('[data-f=E7]','=1+1 moved food'); await send(p); t=tab("21/12"); v=t["v"]
-    ok((v["B7"],v["C7"],v["D7"],v["E7"],v["F7"])==(9.1,4.2,"N","=1+1 moved food","Tom"),f"fridge row {v}"); ok("Tom, 21 Dec 05:45, staff app"==t["n"]["F7"],f"note {t['n']}"); ok(v["A2"]=="Date: 21/12/26","date on the new tab")
+    ok((v["B7"],v["C7"],v["D7"],v["E7"],v["F7"])==(9.1,4.2,"N","=1+1 moved food","Tom"),f"fridge row {v}"); ok("Tom, 21 Dec 05:45, staff app"==t["n"]["F7"],f"note {t['n']}"); ok(v["B2"]=="Monday 21 December 2026","date on the new tab")
     await open_(p,"bins"); await p.click("#hcall"); await send(p); await open_(p,"water1"); await p.click('[data-yn=B25][data-v=Y]'); await send(p)
     await open_(p,"pest"); await p.click("#hcall"); await p.click('[data-yn=E31][data-v=Y]'); await p.click("#hcf .go[type=submit]"); ok("what you found" in await p.inner_text(".er"),"pest needs a note")
     await p.fill('[data-f=A36]','Droppings by the bin'); await send(p); v=tab("21/12")["v"]
     ok([v.get(x+str(r)) for r in range(30,34) for x in "DEF"]==["Y","N","Tom","Y","Y","Tom","Y","N","Tom","Y","N","Tom"],"pest rows"); ok(v["A36"]=="Tom 05:45: Droppings by the bin",f"pest note {v.get('A36')}"); ok([v[f"B{r}"]+v[f"F{r}"] for r in range(13,18)]==["YTom"]*5 and v["B25"]=="Y","bins and water")
     # toilets: every slot goes to its own row
-    for x,r in ((6,7),(8,8),(10,9),(12,10),(14,11),(16,12),(20,13)):
-        iso=f"2026-12-21T{x:02}:05:00"; clock(iso); await p.clock.set_fixed_time(dt.datetime.fromisoformat(iso)); await p.evaluate("()=>render(true)")
-        ok(await p.evaluate(f"()=>hcState(hcTasks(nowKey).find(t=>t.id=='t{x}'),{{}})")=="due",f"slot {x} due"); await open_(p,f"t{x}"); await p.click(f'[data-yn=I{r}][data-v=Y]'); await send(p); v=tab("21/12"); ok(v["v"][f"I{r}"]=="Y" and f"{x:02}:05" in v["n"][f"K{r}"],f"slot {x}")
+    for x,r in enumerate(range(7,16)):
+        iso=f"2026-12-21T{5+2*x:02}:35:00"; clock(iso); await p.clock.set_fixed_time(dt.datetime.fromisoformat(iso)); await p.evaluate("()=>render(true)")
+        ok(await p.evaluate(f"()=>hcState(hcTasks(nowKey).find(t=>t.id=='t{x}'),{{}})")=="due",f"slot {x} due"); await open_(p,f"t{x}"); await p.click(f'[data-yn=I{r}][data-v=Y]'); await send(p); v=tab("21/12"); ok(v["v"][f"I{r}"]=="Y" and v["v"][f"H{r}"]==f"{5+2*x}:30" and f"{5+2*x:02}:35" in v["n"][f"K{r}"],f"slot {x}")
     # no signal, then back; and an answer lost on the way does not save twice
     clock("2026-12-21T21:30:00"); await p.clock.set_fixed_time(dt.datetime(2026,12,21,21,30)); net["off"]=1; await open_(p,"milk")
-    for r,q in ((18,"2.5"),(19,"0"),(20,"12")): await p.fill(f"[data-f=I{r}]",q); await p.click(f"[data-yn=J{r}][data-v={'Y' if r==19 else 'N'}]")
-    await send(p); ok("No connection" in await p.inner_text("#app") and await p.locator('.hi.done .hb[data-t=milk]').count()==1,"offline kept on the phone"); ok("I18" not in tab("21/12")["v"],"not sent yet")
-    clock("2026-12-21T21:50:00"); net["off"]=0; await p.evaluate("()=>hcSync()"); t=tab("21/12"); ok([t["v"][f"I{r}"] for r in (18,19,20)]==[2.5,0,12] and t["v"]["J19"]=="Y","milk"); ok("21:30, staff app (sent 21:50)" in t["n"]["K18"],f"late note {t['n'].get('K18')}")
+    for r,q in ((20,"2.5"),(21,"0"),(22,"12")): await p.fill(f"[data-f=I{r}]",q); await p.click(f"[data-yn=J{r}][data-v={'Y' if r==21 else 'N'}]")
+    await send(p); ok("No connection" in await p.inner_text("#app") and await p.locator('.hi.done .hb[data-t=milk]').count()==1,"offline kept on the phone"); ok("I20" not in tab("21/12")["v"],"not sent yet")
+    clock("2026-12-21T21:50:00"); net["off"]=0; await p.evaluate("()=>hcSync()"); t=tab("21/12"); ok([t["v"][f"I{r}"] for r in (20,21,22)]==[2.5,0,12] and t["v"]["J21"]=="Y","milk"); ok("21:30, staff app (sent 21:50)" in t["n"]["K20"],f"late note {t['n'].get('K20')}")
     net["lose"]=1; await open_(p,"sign"); ok("water dispenser" in await p.inner_text(".hf .alert"),"sign off lists what is missing"); await p.fill("[data-f=A39]","Bulb out"); await send(p); await p.evaluate("()=>hcSync()")
     v=tab("21/12")["v"]; ok(v["B42"]=="Tom" and v["A39"].count("Bulb out")==1,f"resend saved once {v['A39']}"); ok(await p.evaluate("()=>hcOut().length")==0,"queue empty")
     # someone wrote in the sheet meanwhile
@@ -71,25 +71,29 @@ async def main():
     await p.click("#hcback"); await p.wait_for_selector("#sw"); await c.close()
     # what is due on other kinds of day
     c,p,_=await page(b,"2026-12-24T09:00:00","peter","checks_test.json")
-    for day,want in (("2026-12-24","t8 t10 t12 t14"),("2026-12-25",""),("2026-12-31","t6 t8 t10 t12 t14 t16 f2"),("2027-01-09","t8 t10 t12 t14 t16 t20 f2"),("2027-01-08","t6 t8 t10 t12 t14 t16 t20 f2")):
-        got=await p.evaluate(f"()=>hcTasks('{day}').map(t=>t.id).filter(x=>/^t|f2/.test(x))"); ok(sorted(got)==sorted(want.split()),f"{day} {got}")
+    for day,want in (("2026-12-24","7:30 9:30 11:30 13:30"),("2026-12-25",""),("2026-12-31","5:30 7:30 9:30 11:30 13:30 15:30 f2"),("2027-01-09","7:30 9:30 11:30 13:30 15:30 17:30 19:30 f2"),("2027-01-08","5:30 7:30 9:30 11:30 13:30 15:30 17:30 19:30 f2"),("2027-01-07","5:30 7:30 9:30 11:30 13:30 15:30 17:30 19:30 21:30 f2"),("2026-12-26","8:00 10:00 12:00")):
+        got=await p.evaluate(f"()=>hcTasks('{day}').filter(t=>t.id=='f2'||t.kind=='toilet').map(t=>t.kind=='toilet'?Math.floor(t.at/60)+':'+p2(t.at%60):t.id)"); ok(sorted(got)==sorted(want.split()),f"{day} {got}")
     ok(await p.evaluate("()=>hcTasks('2026-12-24').some(t=>t.id=='pestw')")is False,"weekly check is Mondays only"); await c.close()
+    # a short day: the app's hours go into the sheet, and the weekly check is for whoever opens
+    srv("/reset"); c,p,_=await page(b,"2026-12-24T09:40:00","peter","checks_test.json"); await p.click("#hcgo"); await settle(p); await open_(p,"t1"); await p.click('[data-yn=I8][data-v=Y]'); await send(p); v=tab("24/12")["v"]
+    ok([v[k] for k in ("I2","J2","H7","H8","H10","H11","I8","K8")]==["07:30","14:00","7:30","9:30","13:30","","Y","Peter"],f"short day {v}")
+    ok(await p.evaluate("()=>{const t=hcTasks('2026-12-21').find(t=>t.id=='pestw'),f=hcTasks('2026-12-21').find(t=>t.id=='f1');return hcWho(t,'2026-12-21')+''==hcWho(f,'2026-12-21')+''&&hcWho(t,'2026-12-21').length==1}"),"weekly check goes to the opener"); await c.close()
     c,p,_=await page(b,"2026-12-25T09:00:00","peter","checks_test.json"); ok(await p.locator("#hc").count()==0,"nothing on Christmas Day"); await c.close()
     # layout, missed checks
     for w in (320,375,430):
         srv("/reset"); c,p,_=await page(b,"2026-12-21T13:30:00","peter","checks_test.json",w); await p.click("#hcgo"); await settle(p)
         for t in ids:
             await open_(p,t); ok(await p.evaluate(wide),f"overflow {t} {w}"); small=await p.evaluate("()=>[...document.querySelectorAll('.hf button,.hb')].filter(x=>x.getBoundingClientRect().height<44).length"); ok(not small,f"small buttons {t} {w}"); await open_(p,t)
-        await open_(p,"t8"); await p.click("#hcmiss"); await settle(p); v=tab("21/12")["v"]; ok((v["I8"],v["J8"],v["K8"])==("N","Missed","Peter"),"missed"); ok(not p.errs,f"errors {p.errs}"); await c.close()
+        await open_(p,"t1"); await p.click("#hcmiss"); await settle(p); v=tab("21/12")["v"]; ok((v["I8"],v["J8"],v["K8"])==("N","Missed","Peter"),"missed"); ok(not p.errs,f"errors {p.errs}"); await c.close()
     # typing is never wiped by the minute refresh
     c,p,_=await page(b,"2026-12-21T13:30:00","peter","checks_test.json"); await p.click("#hcgo"); await settle(p); await open_(p,"sign"); await p.fill("[data-f=A39]","half a sent"); await p.evaluate("()=>{refresh();render(true)}"); ok(await p.input_value("[data-f=A39]")=="half a sent","typing kept"); await c.close()
     # live mode: that month's real sheet, whatever style its name is in, or a new one from the template
     srv("/reset"); c,p,_=await page(b,"2027-01-04T05:45:00","tom","checks_live.json"); await p.click("#hcgo"); await settle(p); await open_(p,"bins"); await p.click("#hcall"); await send(p); d=json.loads(srv("/dump")); new=[x for x in d.values() if x["name"]=="FF HACCP - January 2027"]
     ok(len(new)==1 and new[0]["editors"]==["r"] and any(t["name"]=="04/01" and t["v"]["B13"]=="Y" for t in new[0]["tabs"]) and len(d["TEST"]["tabs"])==1,"new month made in live mode"); ok("Test." not in await p.inner_text("#app"),"no test notice when live"); await c.close()
     # the script itself refuses what it should
-    clock("2026-12-21T12:00:00"); s=lambda cells,**k:direct(op="save",day=k.pop("day","2026-12-21"),cells=cells,seen={},at="2026-12-21T12:00:00Z",uid=str(cells)+str(k),**k)
-    for label,r in (("wrong pass",s({"B13":"Y"},**{"pass":"x"})),("someone else's name",s({"B13":"Y"},name="Peter")),("test pass used on live",s({"B13":"Y"},mode="live")),("old day",s({"B13":"Y"},day="2026-12-10")),("heading cell",s({"A1":"x"})),("formula in a yes/no",s({"B13":"=1"})),("text as a number",s({"B7":"5"})),("nothing",s({}))): ok(not r["ok"],f"should refuse: {label}")
-    srv("/set",{"book":"TEST","tab":"21 Dec","cells":{"A13":"Moved"}}); r=s({"B13":"Y"}); ok(not r["ok"] and "rearranged" in r["error"],"changed layout refused")
+    clock("2026-12-21T12:00:00"); s=lambda cells,**k:direct(op="save",day=k.pop("day","2026-12-21"),cells=cells,seen={},at="2026-12-21T12:00:00Z",uid=str(cells)+str(k),**{"hours":["05:30","22:00"],**k})
+    for label,r in (("wrong pass",s({"B13":"Y"},**{"pass":"x"})),("someone else's name",s({"B13":"Y"},name="Peter")),("test pass used on live",s({"B13":"Y"},mode="live")),("old day",s({"B13":"Y"},day="2026-12-10")),("heading cell",s({"A1":"x"})),("formula in a yes/no",s({"B13":"=1"})),("text as a number",s({"B7":"5"})),("nothing",s({})),("no hours",s({"B13":"Y"},hours=None)),("hours that do not fit the row",s({"I15":"Y"},hours=["07:30","14:00"]))): ok(not r["ok"],f"should refuse: {label}")
+    srv("/reset"); srv("/set",{"book":"TEST","tab":"21 Dec","cells":{"A13":"Moved"}}); r=s({"B13":"Y"}); ok(not r["ok"] and "rearranged" in r["error"],"changed layout refused")
     await b.close()
   print(f"Checks: {n-len(fails)} passed, {len(fails)} failed"); raise SystemExit(bool(fails))
 asyncio.run(main())

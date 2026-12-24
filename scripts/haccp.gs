@@ -15,13 +15,13 @@ const FOLDER = 'PASTE_FOLDER_ID';
 const ZONE = 'Europe/London';
 const AREA = 'A1:K42';
 // if these are not where we expect, the sheet has been rearranged and nothing is written
-const LABELS = { A7: 'Opening', A8: '16:00', H7: '6:00', H13: '20:00', A13: 'Toilets', A17: 'Workshop', H18: 'Whole Milk',
-  H20: 'Oat Milk', A21: 'Location', B21: 'Emptied? Y/N', B24: 'Filled? Y/N', A30: 'Floors and food areas clear',
+const LABELS = { A2: 'Date:', A7: 'Opening', A13: 'Toilets', A17: 'Workshop', H20: 'Whole Milk',
+  H22: 'Oat Milk', A21: 'Location', B21: 'Emptied? Y/N', B24: 'Filled? Y/N', A30: 'Floors and food areas clear',
   A33: 'Back door, doors and windows closed', A38: 'Any other issues to report to a manager:', A42: 'Completed by:' };
-const NUMBER = /^([BC][78]|I(18|19|20))$/;
-const YESNO = /^(D[78]|I([789]|1[0-3])|B(1[3-7]|22|25)|J(18|19|20)|[DE]3[0-4])$/;
-const TEXT = /^(E[78]|J([789]|1[0-3]))$/;
-const NAME = /^(F([78]|1[3-7]|22|25|3[0-4])|K([789]|1[0-3]|18|19|20)|B42)$/;
+const NUMBER = /^([BC][78]|I2[0-2])$/;
+const YESNO = /^(D[78]|I([789]|1[0-5])|B(1[3-7]|22|25)|J2[0-2]|[DE]3[0-4])$/;
+const TEXT = /^(E[78]|J([789]|1[0-5]))$/;
+const NAME = /^(F([78]|1[3-7]|22|25|3[0-4])|K([789]|1[0-5]|2[0-2])|B42)$/;
 const ADD = /^(A36|A39)$/;   // notes: added underneath what is there, never replacing it
 
 function doGet() {
@@ -63,6 +63,7 @@ function handle(q) {
     let tab = findTab(ss, q.day);
     if (seenBefore.get(uid)) return Object.assign({ ok: true }, read(tab));   // the phone is resending one we have
     if (!tab) tab = newTab(ss, q.day);
+    setDay(tab, q.day, q.hours, Object.keys(q.cells));
     const have = read(tab), keys = Object.keys(q.cells);
     if (keys.some(k => !ADD.test(k) && (have.cells[k] || '') !== String((q.seen || {})[k] || '')))
       return Object.assign({ ok: true, clash: true }, have);
@@ -119,11 +120,26 @@ function findTab(ss, day) {
   return ss.getSheets().find(s => re.test(s.getName().trim())) || null;
 }
 
+/** Puts the right date and opening hours on the tab. The sheet works out the toilet check times from them. */
+function setDay(tab, day, hours, keys) {
+  if (!Array.isArray(hours) || hours.length !== 2 || !hours.every(h => /^\d\d:\d\d$/.test(h))) throw plain('Update the app and try again.');
+  read(tab);   // stops here if this is not the layout we know
+  const short = h => h.replace(/^0/, ''), shown = k => tab.getRange(k).getDisplayValue().trim();
+  const [y, m, d] = day.split('-').map(Number), want = Utilities.formatDate(new Date(Date.UTC(y, m - 1, d, 12)), ZONE, 'EEEE d MMMM yyyy');
+  if (shown('B2') !== want) { tab.getRange('B2').setValue(day); SpreadsheetApp.flush(); }
+  ['I2', 'J2'].forEach((k, i) => { if (short(shown(k)) !== short(hours[i])) tab.getRange(k).setValue(hours[i]); });
+  SpreadsheetApp.flush();
+  const open = +hours[0].slice(0, 2) * 60 + +hours[0].slice(3);
+  keys.filter(k => /^[IJK]([789]|1[0-5])$/.test(k)).forEach(k => {
+    const at = open + (+k.slice(1) - 7) * 120, time = Math.floor(at / 60) + ':' + ('0' + at % 60).slice(-2);
+    if (short(shown('H' + k.slice(1))) !== time) throw plain('The toilet check times in the sheet do not match the app. Tell Peter.');
+  });
+}
+
 function newTab(ss, day) {
-  const [yy, mm, dd] = day.split('-');
+  const [, mm, dd] = day.split('-');
   const tab = SpreadsheetApp.openById(TEMPLATE_SHEET).getSheetByName('TEMPLATE').copyTo(ss);
   tab.setName(dd + '/' + mm);
-  tab.getRange('A2').setValue('Date: ' + dd + '/' + mm + '/' + yy.slice(2));
   ss.setActiveSheet(tab);
   ss.moveActiveSheet(Math.min(2, ss.getSheets().length));   // newest day first, after How to Use
   return tab;
