@@ -378,12 +378,13 @@ function codeScreen(quiet){
   if(!SEALED)await sync();
   if(!SEALED){b.disabled=false;b.textContent='Open my rota';msg.textContent='No signal. Connect to the internet and try again.';return}
   let ok=false,kek;try{kek=await codeKey(i.value);ok=await unlock(kek)}catch(x){}
-  if(ok){hcSync();try{localStorage.setItem('ff_key',kek)}catch(x){}i.blur();stopped=false;sel=nowKey;dismissed=false;render();scrollTo(0,0)}
+  if(ok){hcSync().then(psCheck).then(()=>{if(page=='checks')render(true)});try{localStorage.setItem('ff_key',kek)}catch(x){}i.blur();stopped=false;sel=nowKey;dismissed=false;render();scrollTo(0,0)}
   else{b.disabled=false;b.textContent='Open my rota';msg.textContent='That code is not right. Check it and try again.'}};
 }
 function signOut(){
  const w=hcOut().filter(q=>q.me==me).length;
  if(!confirm((w?w+' of your checks '+(w==1?'has':'have')+' not reached the sheet yet and will be lost. ':'')+'Sign out on this phone? You will need your code to get back in.'))return;
+ if(HC&&stored('ff_push'))psOff();ps='';psMsg='';
  try{localStorage.removeItem('ff_key');localStorage.removeItem('ff_sig_'+me);localStorage.removeItem(SAVED);localStorage.removeItem(HCD);localStorage.removeItem(HCQ)}catch(e){}
  R=BAKED=me=HC=null;page='home';TEL={};dismissed=false;render();
 }
@@ -472,7 +473,7 @@ async function hcCall(body){const stop=new AbortController(),timer=setTimeout(()
  try{const r=await fetch(HC.url,{method:'POST',body:JSON.stringify({...body,id:me,name:person(me).n,mode:HC.mode,pass:HC.pass}),signal:stop.signal});if(!r.ok)throw 0;return await r.json()}finally{clearTimeout(timer)}}
 // send what is waiting, oldest first, then read the sheet. Nothing leaves the queue until the sheet has it.
 function hcSync(){if(!HC||!HC.url||!me)return Promise.resolve();return hcBusy||(hcBusy=hcRun().finally(()=>{hcBusy=null;if(R)render(true)}))}
-async function hcRun(){const who=me,day=nowKey,take=r=>{hcDay={day,mode:HC.mode+!!HC.url,cells:r.cells,times:r.times};keepLS(HCD,hcDay)};
+async function hcRun(){const who=me,day=nowKey,take=r=>{hcDay={day,mode:HC.mode+!!HC.url,cells:r.cells,times:r.times,push:r.push};keepLS(HCD,hcDay)};
  try{
   let q,got=false;
   while((q=hcOut().find(x=>x.me==who))){
@@ -486,6 +487,37 @@ async function hcRun(){const who=me,day=nowKey,take=r=>{hcDay={day,mode:HC.mode+
   hcStale=false;
  }catch(e){hcStale=true}
 }
+// ---- reminders: a message on this phone when a check is due on your shift (sent by scripts/haccp.gs) ----
+let ps='',psBusy=false,psMsg='';
+const psCan=()=>'serviceWorker'in navigator&&'PushManager'in window&&'Notification'in window;
+const psApple=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Mac/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
+async function psSub(){return(await navigator.serviceWorker.ready).pushManager.getSubscription()}
+// on each start: is it on, and does the script still know this phone (its address can change)
+async function psCheck(){if(!HC||!HC.url||!me)return;
+ if(!psCan()){ps=psApple()?'home':'no';return}
+ if(Notification.permission=='denied'){ps='blocked';return}
+ const who=me;try{const s=await psSub();if(me!=who)return;ps=s&&stored('ff_push')==me?'on':'off';if(ps=='on'){const r=await hcCall({op:'sub',ep:s.endpoint,quiet:1});if(r.stop)ps='off'}}catch(e){}}
+async function psOn(){if(psBusy)return;psBusy=true;psMsg='';let s=null;
+ try{
+  const ask=Notification.requestPermission();render(true); // must be asked straight from the tap
+  const a=await ask;if(a!='granted'){ps=a=='denied'?'blocked':'off';if(a!='denied')psMsg='Reminders need your permission. Tap again and choose Allow.';return}
+  const pm=(await navigator.serviceWorker.ready).pushManager,o={userVisibleOnly:true,applicationServerKey:Uint8Array.from(atob(hcDay.push.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))};
+  try{s=await pm.subscribe(o)}catch(e){const old=await pm.getSubscription();if(!old)throw e;await old.unsubscribe();s=await pm.subscribe(o)}
+  await(await caches.open('ff-push')).put('push-link',new Response(JSON.stringify({url:HC.url})));
+  const r=await hcCall({op:'sub',ep:s.endpoint});if(!r.ok)throw r;
+  localStorage.setItem('ff_push',me);ps='on';psMsg='A test message is on its way to this phone.';
+ }catch(e){ps='off';psMsg=e&&e.error||'That did not work. Check your signal and try again.';if(s)s.unsubscribe().catch(()=>{})}
+ finally{psBusy=false;render(true)}}
+async function psOff(){psMsg='';ps='off';try{localStorage.removeItem('ff_push')}catch(e){}render(true);
+ try{const s=await psSub();if(s){const ep=s.endpoint;await s.unsubscribe();if(HC)await hcCall({op:'unsub',ep})}}catch(e){}}
+function psCard(){if(!HC||!HC.url||!hcDay.push||!ps||ps=='no')return'';
+ const x=ps=='on'?'<p class="sm">On for this phone. You get a message when a check is due on your shift, and one more after 20 minutes if it is not done.</p>'
+  :ps=='home'?'<p class="sm">To get a message when a check is due, open this page in Safari, tap Share, then Add to Home Screen. Open the app from the new icon and come back here.</p>'
+  :ps=='blocked'?'<p class="sm">Notifications are blocked for this app. Allow them in your phone\u2019s settings, then open the app again.</p>'
+  :'<p class="sm">Get a message on this phone when a check is due on your shift.</p>';
+ return'<div class="card ps"><h2>Reminders</h2>'+x+(psMsg?'<p class="sm" role="status"><b>'+esc(psMsg)+'</b></p>':'')+(ps=='off'?'<button type="button" class="go" id="pson"'+(psBusy?' disabled':'')+'>'+(psBusy?'Turning on\u2026':'Turn on reminders')+'</button>':ps=='on'?'<button type="button" class="lk" id="psoff">Turn off reminders</button>':'')+'</div>'}
+function psBind(){const a=$('#pson'),b=$('#psoff');if(a)a.onclick=psOn;if(b)b.onclick=psOff}
+
 function hcSave(t,cells){
  const{c}=hcLoad(),seen={};for(const k in cells)if(k!='A36'&&k!='A39')seen[k]=c[k]||'';
  const q={uid:Date.now().toString(36)+Math.random().toString(36).slice(2,8),me,day:nowKey,at:new Date().toISOString(),n:t.n,cells,seen,hours:hr(nowKey)};
@@ -497,7 +529,7 @@ function hcCard(p){
  if(!HC)return'';const T=hcTasks(nowKey);if(!T.length)return'';
  if(!p.mgr&&!mine(nowKey).some(s=>s.t=='f'))return''; // staff see it on the days they work
  const{c}=hcLoad(),n=T.filter(t=>t.done(c)).length,now=T.filter(t=>['due','late'].includes(hcState(t,c))),nx=T.find(t=>hcState(t,c)=='later');
- return'<div class="card hc rise d2" id="hc"><h2>HACCP checks</h2><p class="sm">'+n+' of '+T.length+' done today'+(HC.url?'':'. Practice only')+'</p>'+
+ return'<div class="card hc rise d2" id="hc"><h2>HACCP checks</h2><p class="sm">'+n+' of '+T.length+' done today'+(HC.url?'':'. Practice only')+(hcDay.push&&(ps=='off'||ps=='home')?'. Reminders are off, turn them on in checks':'')+'</p>'+
  (now.length?now.slice(0,4).map(t=>'<div class="ht2 '+hcState(t,c)+'"><b>'+t.n+'</b><span>'+(hcState(t,c)=='late'?'Late, due '+hcWhen(t).toLowerCase():hcWhen(t))+'</span></div>').join('')+(now.length>4?'<p class="sm">and '+(now.length-4)+' more to do now</p>':'')
   :'<div class="ht2"><b>Nothing to do right now</b>'+(nx?'<span>Next: '+nx.n.toLowerCase()+', '+hcWhen(nx).toLowerCase()+'</span>':'')+'</div>')+
  '<button class="go" id="hcgo">Open checks</button></div>';
@@ -552,9 +584,10 @@ function hcScreen(quiet){
  const net=wait&&!hcBusy&&hcStale?'<div class="att warn"><i></i><span>No connection. '+wait+' saved on this phone, and will send by '+(wait==1?'itself':'themselves')+'.</span></div>':hcStale?'<div class="att warn"><i></i><span>Could not reach the sheet. This is what this phone last saw.</span></div>':wait?'<p class="sm cn">Sending\u2026</p>':'';
  const y=scrollY;
  if(!put('<div class="top"><button class="rf" id="hcback" aria-label="Back to the rota">\u2039</button>'+logoImg+'</div><div class="rule"></div><p class="eyebrow">'+dow(nowKey)+' '+dd(nowKey)+' '+mon(nowKey)+'</p><h1>Checks.</h1>'+mode+(hcMsg?'<div class="att warn" role="alert"><i></i><span>'+esc(hcMsg)+'</span></div>':'')+net+
-  (T.length?'<p class="sub">'+T.filter(t=>st(t)=='done').length+' of '+T.length+' done</p>'+sec('To do now',t=>['due','late'].includes(st(t)))+sec('Later today',t=>st(t)=='later')+sec('Done',t=>st(t)=='done'):'<p class="sub">The gym is closed today, so there is nothing to check.</p>')+
-  (notes?'<div class="card nt">'+notes+'</div>':''),quiet))return;
+  (T.length?'<p class="sub">'+T.filter(t=>st(t)=='done').length+' of '+T.length+' done</p>'+(ps=='on'?'':psCard())+sec('To do now',t=>['due','late'].includes(st(t)))+sec('Later today',t=>st(t)=='later')+sec('Done',t=>st(t)=='done'):'<p class="sub">The gym is closed today, so there is nothing to check.</p>')+
+  (notes?'<div class="card nt">'+notes+'</div>':'')+(ps=='on'?psCard():''),quiet))return;
  scrollTo(0,y);
+ psBind();
  $('#hcback').onclick=()=>history.state&&history.state.checks?history.back():hcLeave();
  app.querySelectorAll('.hb').forEach(b=>b.onclick=()=>{const o=openT==b.dataset.t;openT=o?null:b.dataset.t;form={};hcMsg='';render(true)});
  const f=$('#hcf');if(!f)return;const t=T.find(x=>x.id==f.dataset.t);
@@ -643,7 +676,8 @@ function render(quiet){
 // ---- data: show the saved copy instantly, then refresh from the latest rota ----
 let lastKey=nowKey;
 function refresh(){if(document.activeElement&&/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName))return;tick();if(nowKey!=lastKey){lastKey=nowKey;sel=nowKey}if(R||!stored('ff_key'))render(true);if(Date.now()-lastSync>240000){update();hcSync()}}
-start().then(hcSync);
+start().then(async()=>{if(location.hash=='#checks'){try{history.replaceState(null,'',location.pathname)}catch(e){}if(HC)hcOpen()}await hcSync();await psCheck();if(page=='checks')refresh()});
+if('serviceWorker'in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.checks&&HC&&R&&page!='checks')hcOpen();else if(HC)hcSync()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(Date.now()-lastSync>20000)lastSync=0;refresh()}});
 setInterval(()=>{if(!document.hidden)refresh()},60000);
 addEventListener('hashchange',()=>render(true));

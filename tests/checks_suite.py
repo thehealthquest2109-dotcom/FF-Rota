@@ -31,6 +31,66 @@ async def open_(p,t): await p.click(f'.hb[data-t="{t}"]')
 async def settle(p): await p.wait_for_function("()=>!hcBusy"); 
 async def send(p): await p.click('#hcf .go[type=submit]'); await settle(p)
 wide="()=>document.documentElement.scrollWidth<=innerWidth"
+FOH=[["Week commencing 14/12/2026"],["Name","Mon 14th","Tue 15th","Wed 16th","Thu 17th","Fri 18th","Sat 19th","Sun 20th","Total Hrs"],["Tom H"]+["5:00-23:00"]*7+["0"],["Total"],[],
+ ["Week commencing 21/12/2026"],["Name","Mon 21st","Tue 22nd","Wed 23rd","Thu 24th","Fri 25th","Sat 26th","Sun 27th","Total Hrs"],
+ ["Tom Hxxxxx","9:00-14:00 ","5:15-9:00","X","10:00-14:00","","8:30-9:30 Run Club","X","1"],["Dylan H","14:00-19:30","","","","","","","1"],["Tommy S (DM)","Classes 7-10 and 12-1","","","","","","","0"],
+ ["Peter H (DM)","5:15-9:00 19:00-22:00","9:00-22:00 Close","Close","7:15-10:00","","Open 7:45-8:00 12:00-14:00","N.A.",""],["Total amount","","","","","","","",""],["Tom H"]+["5:00-23:00"]*7]
+SUBS={"tom":"https://web.push.apple.com/tom-phone","peter":"https://fcm.googleapis.com/fcm/send/peter-phone"}
+def person(i,**k):
+    import hmac; name={"tom":"Tom","peter":"Peter"}[i]; mode=k.pop("mode","live")
+    return json.loads(srv("/",{"id":i,"name":name,"mode":mode,"pass":hmac.new(b"test-secret",f"{i}|{name}|{mode}".encode(),"sha256").hexdigest(),**k}))
+def tick(iso): clock(iso); r=json.loads(srv("/remind")); return [("tom" if "tom" in x["url"] else "peter",x["title"],x["body"]) for x in r["sent"]],r["opened"]
+async def reminders(b):
+    D="FF HACCP - December 2026"; W=[(r+[""]*9)[:9] for r in FOH]
+    srv("/reset"); srv("/month",D); srv("/foh",[{"name":"November 26","rows":W},{"name":"December 26","rows":W}])
+    # the script's checks and shifts are the same as the app's
+    c,p,_=await page(b,"2026-12-21T09:00:00","peter","checks_live.json")
+    for d in [f"2026-12-{x}" for x in range(21,32)]+["2027-01-01","2027-01-02","2027-01-04","2027-01-08","2027-01-09"]:
+        app=await p.evaluate(f"()=>hcTasks('{d}').map(t=>({{id:t.id,n:t.n,at:t.at,when:t.when||''}}))"); key=lambda t:t["id"]
+        ok(sorted(app,key=key)==sorted(json.loads(srv("/tasks",d)),key=key),f"app and script agree on {d}")
+    done=await p.evaluate("()=>{const C={};for(const c of 'BCDEFIJK')for(let r=7;r<43;r++)C[c+r]='Y';return hcTasks('2026-12-21').every(t=>t.done(C)&&!t.done({}))}"); ok(done,"app done rules")
+    await c.close()
+    desk=lambda d:[(s["id"],s["a"],s["b"]) for s in json.loads(srv("/desk",d))]
+    ok(desk("2026-12-21")==[("tom",540,840),("dylan",840,1170),("peter",315,540),("peter",1140,1320)],f"Monday desk {desk('2026-12-21')}"); ok(desk("2026-12-23")==[] and desk("2026-12-26")==[("peter",465,480),("peter",720,840)],"lock up and run club are not desk shifts")
+    # nobody signed up: nothing is opened. Then who gets what, and when
+    ok(tick("2026-12-21T05:32:00")==([],0),"no phones, no work")
+    for i,e in SUBS.items(): ok(person(i,op="sub",ep=e)["ok"],f"{i} signs up")
+    s,o=tick("2026-12-21T05:27:00"); ok(s==[] and o==0,"not before it is due, and no sheet opened")
+    s,_=tick("2026-12-21T05:32:00"); ok(len(s)==1 and s[0][0]=="peter" and s[0][1]=="6 checks to do now" and "Weekly pest check" in s[0][2] and "Toilets, 5:30am" in s[0][2],f"opening goes to the opener {s}")
+    s,o=tick("2026-12-21T05:37:00"); ok(s==[] and o==0,"not repeated")
+    srv("/set",{"book":D,"tab":"21/12","cells":{"B7":4,"C7":4,"B25":"Y",**{f"B{r}":"Y" for r in range(13,18)},**{f"{x}{r}":"Y" for x in "DE" for r in range(30,35)}}})
+    s,_=tick("2026-12-21T05:52:00"); ok(s==[("peter","Still to do: toilets, 5:30am","Tap to record it.")],f"one follow-up, only for what is left {s}")
+    ok(tick("2026-12-21T05:57:00")[0]==[] and tick("2026-12-21T06:20:00")[0]==[],"never a third")
+    s,_=tick("2026-12-21T09:31:00"); ok(s==[("tom","Due now: toilets, 9:30am","Tap to record it.")],f"mid-morning goes to Tom {s}")
+    srv("/set",{"book":D,"tab":"21/12","cells":{"I9":"Y"}}); ok(tick("2026-12-21T09:52:00")[0]==[],"done in time, no follow-up")
+    ok(tick("2026-12-21T15:31:00")[0]==[],"on Dylan's shift nobody else is told"); s,_=tick("2026-12-21T19:32:00"); ok([x[:2] for x in s]==[("peter","Due now: toilets, 7:30pm")],f"evening {s}")
+    s,_=tick("2026-12-21T21:31:00"); ok(s==[("peter","4 checks to do now","Toilets, 9:30pm. Empty the water dispenser. Milk stock. Sign off the day.")],f"closing {s}")
+    # someone else on by the time of the follow-up; a swap on the rota counts at once; closed day; site down
+    W[7][1]="9:00-11:40"; W[10][1]="11:40-22:00"; srv("/foh",[{"name":"December 26","rows":W}]); srv("/reset"); srv("/month",D)
+    for i,e in SUBS.items(): person(i,op="sub",ep=e,quiet=1)
+    ok([x[0] for x in tick("2026-12-21T11:31:00")[0]]==["tom"] and [x[:2] for x in tick("2026-12-21T11:52:00")[0]]==[("peter","Still to do: toilets, 11:30am")],"follow-up goes to who is on now")
+    ok(tick("2026-12-25T09:00:00")==([],0),"nothing on Christmas Day"); srv("/sitedown","1"); s,_=tick("2026-12-24T11:31:00"); ok([x[0] for x in s]==["tom"],f"works from the last copy when the site is down {s}"); srv("/sitedown","0")
+    # phones that have gone, and what the script refuses
+    srv("/answer","410"); tick("2026-12-24T07:31:00"); ok(sum(k.startswith("sub_peter") for k in json.loads(srv("/props")))==0,"a phone that has gone is forgotten"); srv("/answer","201")
+    for bad in ("https://evil.example/x","http://fcm.googleapis.com/x","https://fcm.googleapis.com.evil.com/x","https://evil.com/https://fcm.googleapis.com/x"): ok(not person("tom",op="sub",ep=bad)["ok"],f"refuses {bad}")
+    ok(not json.loads(srv("/",{"op":"sub","id":"tom","name":"Tom","mode":"live","pass":"x","ep":SUBS["tom"]}))["ok"],"no pass, no reminders"); ok(json.loads(srv("/",{"op":"due","ep":"nope"}))=={"ok":False},"unknown phone learns nothing")
+    for i in range(5): clock(f"2026-12-24T12:0{i}:00"); person("tom",op="sub",ep=SUBS["tom"]+str(i),quiet=1)
+    ok(sum(k.startswith("sub_tom") for k in json.loads(srv("/props")))==3,"three phones each at most"); person("peter",op="sub",ep=SUBS["tom"]+"4",quiet=1); q=json.loads(srv("/props")); ok(sum(SUBS["tom"]+"4" in str(v) for v in q.values())==1,"a shared phone belongs to the last person")
+    person("peter",op="unsub",ep=SUBS["tom"]+"4"); ok(not any(k.startswith("sub_peter") for k in json.loads(srv("/props"))),"turning off")
+    # in the app
+    FAKE="""(()=>{let s=null,perm=PERM;const mk=()=>({endpoint:'https://fcm.googleapis.com/fcm/send/app-phone',unsubscribe:async()=>{s=null;return true}});
+      if(localStorage.sub)s=mk();const pm={getSubscription:async()=>s,subscribe:async o=>{window.keyLen=o.applicationServerKey.length;s=mk();localStorage.sub=1;return s}};
+      Object.defineProperty(navigator.serviceWorker,'ready',{value:Promise.resolve({pushManager:pm})});window.PushManager=function(){};
+      window.Notification={get permission(){return perm},requestPermission:async()=>perm=ANSWER}})()"""
+    srv("/reset"); srv("/month",D)
+    for w in (320,390):
+        c,p,_=await page(b,"2026-12-21T09:40:00","tom","checks_live.json",w); await c.add_init_script(FAKE.replace("PERM","localStorage.sub?'granted':'default'").replace("ANSWER","'granted'")); await p.reload(); await p.wait_for_selector("#sw"); await p.wait_for_function("()=>ps"); await p.click("#hcgo"); await settle(p)
+        ok(await p.locator("#pson").count()==1 and await p.evaluate(wide),f"offered {w}"); await p.click("#pson"); await p.wait_for_function("()=>!psBusy"); ok("On for this phone" in await p.inner_text(".ps") and "test message" in await p.inner_text(".ps") and await p.evaluate("()=>keyLen")==65,f"turned on {w}")
+        ok(sum("app-phone" in str(v) for v in json.loads(srv("/props")).values())==1,"script knows the phone"); ok(await p.evaluate("async()=>(await(await(await caches.open('ff-push')).match('push-link')).json()).url")=="https://script.google.com/macros/s/abc-123/exec","link kept for the service worker")
+        await p.reload(); await p.wait_for_selector("#sw"); await p.wait_for_function("()=>ps=='on'"); ok("Reminders are off" not in await p.inner_text("#hc"),"still on after a restart"); await p.click("#hcgo"); await settle(p); await p.screenshot(path=f"ps{w}.png",full_page=True)
+        await p.click("#psoff"); await p.wait_for_timeout(300); ok(await p.locator("#pson").count()==1 and not any("app-phone" in str(v) for v in json.loads(srv("/props")).values()),"turned off"); ok(not p.errs,f"errors {p.errs}"); await c.close()
+    c,p,_=await page(b,"2026-12-21T09:40:00","tom","checks_live.json"); await c.add_init_script(FAKE.replace("PERM","'default'").replace("ANSWER","'denied'")); await p.reload(); await p.wait_for_function("()=>window.ps!==''&&typeof ps!='undefined'&&ps"); await p.click("#hcgo"); await settle(p); await p.click("#pson"); await p.wait_for_function("()=>!psBusy"); ok("blocked" in await p.inner_text(".ps"),"says when notifications are blocked"); await c.close()
+    c,p,_=await page(b,"2026-12-21T09:40:00","tom","checks_live.json"); await c.add_init_script("delete window.PushManager;Object.defineProperty(navigator,'userAgent',{value:'iPhone'})"); await p.goto(APP+"?x#checks"); await p.wait_for_selector(".hb"); await p.wait_for_function("()=>ps=='home'"); await settle(p); ok("Add to Home Screen" in await p.inner_text(".ps"),"iPhone is told to add it first; notification link opens checks"); await c.close()
 async def main():
   async with async_playwright() as pw:
     b=await pw.chromium.launch(executable_path=os.environ.get("CHROME","/usr/bin/google-chrome"),args=["--no-sandbox"])
@@ -100,7 +160,8 @@ async def main():
     srv("/set",{"book":D,"tab":"23/12","cells":{"I7":"Y"}}); srv("/set",{"book":D,"tab":"24/12","cells":{"B7":4}}); clock("2026-12-23T06:00:00"); srv("/timer"); ok(tab("24/12",D)["v"]["B7"]==4 and names().count("24/12")==1,"one already there is left alone")
     clock("2026-12-24T08:00:00"); srv("/timer"); ok("26/12" in names() and "25/12" not in names(),f"Christmas Day skipped {names()}")
     srv("/set",{"book":D,"tab":"31/12","cells":{"B13":"Y"}}); clock("2026-12-31T06:00:00"); srv("/timer"); d=json.loads(srv("/dump")); new=[x for x in d.values() if x["name"]==J]; ok(len(new)==1 and any(t["name"]=="01/01" for t in new[0]["tabs"]),"new month started from the template")
-    ok(json.loads(srv("/setup"))==[{"f":"tomorrow","n":5}],"setup run twice leaves one timer")
+    await reminders(b)
+    ok(json.loads(srv("/setup"))==[{"f":"tomorrow","n":5},{"f":"remind","n":5}],"setup run twice leaves one of each timer")
     # the script itself refuses what it should
     clock("2026-12-21T12:00:00"); s=lambda cells,**k:direct(op="save",day=k.pop("day","2026-12-21"),cells=cells,seen={},at="2026-12-21T12:00:00Z",uid=str(cells)+str(k),**{"hours":["05:30","22:00"],**k})
     for label,r in (("wrong pass",s({"B13":"Y"},**{"pass":"x"})),("someone else's name",s({"B13":"Y"},name="Peter")),("test pass used on live",s({"B13":"Y"},mode="live")),("old day",s({"B13":"Y"},day="2026-12-10")),("heading cell",s({"A1":"x"})),("formula in a yes/no",s({"B13":"=1"})),("text as a number",s({"B7":"5"})),("nothing",s({})),("no hours",s({"B13":"Y"},hours=None)),("hours that do not fit the row",s({"I15":"Y"},hours=["07:30","14:00"]))): ok(not r["ok"],f"should refuse: {label}")

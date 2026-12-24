@@ -1,17 +1,23 @@
 /**
  * Saves the staff app's HACCP checks into the FF HACCP Google Sheets.
  * It lives in Peter's own Google account (script.google.com), deployed as a web app that runs as Peter.
- * The four values below are filled in on the private copy only. Never put them in this public project.
+ * The six values below are filled in on the private copy only. Never put them in this public project.
  *
  * Each person's app holds its own pass, made from SECRET. It fixes the name written in the sheet and whether
  * the check goes to the test copy or the real sheet, so moving from test to live needs no change here.
  * It also starts the next day's tab in the real sheet once someone has filled anything in today (tomorrow(), on a timer).
+ * On the same timer it reminds whoever the FOH rota has on the desk when a check is due and not done yet (remind()).
  * Every check is written to that day's tab. If there is no tab yet, a clean one is made from the template.
  */
 const SECRET = 'PASTE_SECRET';
 const TEST_SHEET = 'PASTE_TEST_SHEET_ID';
 const TEMPLATE_SHEET = 'PASTE_TEMPLATE_SHEET_ID';
 const FOLDER = 'PASTE_FOLDER_ID';
+const PUSH_KEY = 'PASTE_PUSH_KEY';         // private half of the key that signs reminders
+const PUSH_PUBLIC = 'PASTE_PUSH_PUBLIC';   // public half, handed to each phone
+
+const SITE = 'https://thehealthquest2109-dotcom.github.io/FF-Rota/';
+const AGAIN = 20;   // minutes until the one follow-up
 
 const ZONE = 'Europe/London';
 const AREA = 'A1:K42';
@@ -31,7 +37,7 @@ function doGet() {
 
 function doPost(e) {
   let out;
-  try { out = handle(JSON.parse(e.postData.contents)); }
+  try { const q = JSON.parse(e.postData.contents); out = q.op === 'due' ? due(q) : Object.assign(handle(q), { push: PUSH_PUBLIC }); }
   catch (err) { out = { ok: false, error: err.plain ? err.message : 'The sheet could not be reached. Try again in a minute.', stop: !!err.plain };
     if (!err.plain) console.error(err); }
   return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
@@ -47,6 +53,8 @@ function passFor(id, name, mode) {
 function handle(q) {
   if (!/^(test|live)$/.test(q.mode) || !q.id || !q.name || q.pass !== passFor(q.id, q.name, q.mode))
     throw plain('This phone is not allowed to save checks. Ask Peter.');
+  if (q.op === 'sub') return subscribe(q);
+  if (q.op === 'unsub') { PropertiesService.getScriptProperties().deleteProperty(subKey(q.id, q.ep)); return { ok: true }; }
   const now = new Date(), f = (d, p) => Utilities.formatDate(d, ZONE, p);
   const days = [now, new Date(now - 864e5), new Date(now - 2 * 864e5)].map(d => f(d, 'yyyy-MM-dd'));
   if (days.indexOf(q.day) < 0) throw plain('That day can no longer be changed from the app.');
@@ -194,11 +202,186 @@ function book(mode, day, make) {
   return SpreadsheetApp.openById(copy.getId());
 }
 
-/** Run this once after pasting: it asks for permission, turns on the timer for the next day's tab, and says whether everything can be reached. */
+// ---------------------------------------------------------------- reminders
+
+const mins = t => { const p = String(t).split(':'); return p[0] * 60 + +p[1]; };
+
+/** Every 5 minutes: tell whoever is on the desk about checks that are due and not in the sheet. Once, then one follow-up. */
+function remind() {
+  const props = PropertiesService.getScriptProperties(), all = props.getProperties();
+  const subs = Object.keys(all).filter(k => k.indexOf('sub_') === 0).map(k => Object.assign({ key: k }, JSON.parse(all[k])));
+  if (!subs.length) return;
+  const now = new Date(), day = Utilities.formatDate(now, ZONE, 'yyyy-MM-dd'), min = mins(Utilities.formatDate(now, ZONE, 'HH:mm'));
+  const info = site(), sent = JSON.parse(all.sent || '{}'), had = sent.day === day ? sent.n : {};
+  // 1 = first message, 2 = follow-up. An hour after the first is too late to be useful.
+  const stage = t => min < t.tell || min >= t.tell + 60 ? 0 : min < t.tell + AGAIN ? 1 : 2;
+  const ready = tasks(day, info.hol).filter(t => stage(t) > (had[t.id] || 0));
+  if (!ready.length) return;      // most runs stop here, before opening any sheet
+  const desk = onDesk(day, info), cells = {};
+  subs.forEach(s => { if (!cells[s.mode]) cells[s.mode] = read(findTab(book(s.mode, day, false), day)).cells; });
+  ready.forEach(t => { had[t.id] = stage(t); });
+  props.setProperty('sent', JSON.stringify({ day: day, n: had }));   // first, so a problem below can never mean the same message all day
+  subs.forEach(s => {
+    const mine = ready.filter(t => !t.done(cells[s.mode]) && whoFor(t, desk, min).indexOf(s.id) >= 0);
+    if (!mine.length) return;
+    try { push(s, message(mine, mine.every(t => stage(t) === 2))); } catch (err) { console.error(err); }
+  });
+}
+
+function message(list, again) {
+  const names = list.map(t => t.n + (t.when ? '' : ', ' + clock(t.at)));
+  return { title: list.length === 1 ? (again ? 'Still to do: ' : 'Due now: ') + names[0].charAt(0).toLowerCase() + names[0].slice(1) : list.length + ' checks ' + (again ? 'still to do' : 'to do now'),
+    body: list.length === 1 ? 'Tap to record it.' : names.join('. ') + '.' };
+}
+const clock = t => (Math.floor(t / 60) % 12 || 12) + ':' + ('0' + t % 60).slice(-2) + (t < 720 ? 'am' : 'pm');
+
+/** The day's checks. The same rules as hcTasks in the app's index.html (checks_suite.py compares the two). */
+function tasks(day, hol) {
+  const w = noon(day).getUTCDay(), h = day in hol ? hol[day] : w >= 1 && w <= 4 ? ['05:30', '22:00'] : w === 5 ? ['05:30', '20:00'] : ['07:30', '20:00'];
+  if (!h) return [];
+  const a = mins(h[0]), b = mins(h[1]), T = [], has = ks => c => ks.every(k => c[k]);
+  const add = (id, n, at, done, when) => T.push({ id: id, n: n, at: at, done: done, when: when || '', tell: when === 'Close' ? at - 30 : at });
+  const fridge = r => c => (c['B' + r] && c['C' + r]) || c['E' + r];
+  add('f1', 'Fridge temperatures', a, fridge(7), 'Opening');
+  add('water1', 'Fill the water dispenser', a, has(['B25']), 'Opening');
+  add('bins', 'Empty the bins', a, has(['B13', 'B14', 'B15', 'B16', 'B17']), 'Opening');
+  add('pest', 'Pest check', a, has(['D30', 'E30', 'D31', 'E31', 'D32', 'E32', 'D33', 'E33']), 'Opening');
+  if (w === 1) add('pestw', 'Weekly pest check', a, has(['D34', 'E34']), 'Opening');
+  for (let x = a, i = 0; x < b && i < 9; x += 120, i++) { const r = 7 + i; add('t' + i, 'Toilets', x, c => c['I' + r] || c['K' + r]); }
+  if (960 >= a && 960 <= b) add('f2', 'Fridge temperatures', 960, fridge(8));
+  add('water2', 'Empty the water dispenser', b, has(['B22']), 'Close');
+  add('milk', 'Milk stock', b, has(['I20', 'I21', 'I22']), 'Close');
+  add('sign', 'Sign off the day', b, has(['B42']), 'Close');
+  return T;
+}
+
+/** Who a check belongs to, as in the app: on the desk when it is due, the last on for closing. A follow-up goes to whoever is on by then. */
+function whoFor(t, desk, min) {
+  const at = m => desk.filter(s => s.a <= m && s.b > m);
+  let x = t.when === 'Close' ? desk.filter(s => s.a < t.at && s.b >= t.at) : at(Math.max(t.at, min));
+  if (!x.length && t.when !== 'Close') x = at(t.at);
+  if (!x.length && t.when === 'Opening' && desk.length) { const first = Math.min.apply(null, desk.map(s => s.a)); x = desk.filter(s => s.a === first); }
+  return x.map(s => s.id).filter((id, i, l) => l.indexOf(id) === i);
+}
+
+/** The day's desk shifts, straight from the FOH rota, so a swap counts at once. Read the same way as build_rota.py. */
+function onDesk(day, info) {
+  const d = noon(day), name = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][d.getUTCMonth()] + ' ' + day.slice(2, 4);
+  const tab = SpreadsheetApp.openById(info.foh).getSheets().find(s => s.getName().trim().toLowerCase() === name.toLowerCase());
+  if (!tab) throw new Error('No FOH rota tab called ' + name);
+  const col = (d.getUTCDay() + 6) % 7 + 1, out = [];
+  let on = false, monday = null;
+  tab.getDataRange().getDisplayValues().forEach(r => {
+    const first = r[0].trim(), wc = /^Week commencing\s+(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(first);
+    if (wc) { monday = Date.UTC(+wc[3], wc[2] - 1, +wc[1], 12); monday -= (new Date(monday).getUTCDay() + 6) % 7 * 864e5; on = false; return; }
+    if (first === 'Name') { on = monday !== null && d.getTime() === monday + (col - 1) * 864e5 && new RegExp('^[A-Za-z]{3}\\w*\\s+0?' + d.getUTCDate() + '\\D').test(r[col].trim() + ' '); monday = null; return; }
+    if (first.indexOf('Total') === 0) { on = false; return; }
+    const id = info.rows[first] || info.rows[first.replace(/^(\S+ [A-Za-z])[A-Za-z'’-]{2,}$/, '$1')];
+    if (!on || !id || /run\s*club/i.test(r[col])) return;
+    const re = /(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})/g;
+    let x; while ((x = re.exec(r[col]))) out.push({ id: id, a: x[1] * 60 + +x[2], b: x[3] * 60 + +x[4] });
+  });
+  return out;
+}
+
+/** Holiday hours and who is who, from the app itself, so there is only one place to change them. Looked up again every 6 hours. */
+function site(fresh) {
+  const cache = CacheService.getScriptCache(), props = PropertiesService.getScriptProperties(), had = cache.get('site');
+  if (had && !fresh) return JSON.parse(had);
+  try {
+    const cfg = JSON.parse(UrlFetchApp.fetch(SITE + 'scripts/rota_config.json').getContentText());
+    const hol = /HOL=(\{.*?\})\s*[,;\n]/.exec(UrlFetchApp.fetch(SITE + 'index.html').getContentText())[1].replace(/'/g, '"');
+    const rows = {}; cfg.people.forEach(p => { if (p.sheet) rows[p.sheet] = p.id; });
+    const text = JSON.stringify({ hol: JSON.parse(hol), rows: rows, foh: cfg.foh_sheet_id });
+    cache.put('site', text, 21600); props.setProperty('site', text);
+    return JSON.parse(text);
+  } catch (err) {
+    const last = props.getProperty('site');
+    if (!last || fresh) throw err;
+    console.error(err); return JSON.parse(last);
+  }
+}
+
+// Only the phone makers' own message services, so the script cannot be used to call anything else.
+const PUSH_HOST = /^(https:\/\/(fcm\.googleapis\.com|([a-z0-9-]+\.)*push\.apple\.com|updates\.push\.services\.mozilla\.com|[a-z0-9-]+\.notify\.windows\.com))\/[\x21-\x7e]+$/;
+const subKey = (id, ep) => 'sub_' + id + '_' + web(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(ep))).slice(0, 22);
+const web = bytes => Utilities.base64EncodeWebSafe(bytes).replace(/=+$/, '');
+
+function subscribe(q) {
+  if (typeof q.ep !== 'string' || q.ep.length > 1500 || !PUSH_HOST.test(q.ep)) throw plain('This phone cannot get reminders.');
+  const props = PropertiesService.getScriptProperties(), all = props.getProperties(), key = subKey(q.id, q.ep);
+  const s = { key: key, id: q.id, name: q.name, mode: q.mode, ep: q.ep, at: Date.now() };
+  // one phone belongs to one person, and each person has at most 3
+  Object.keys(all).filter(k => k.indexOf('sub_') === 0 && k !== key && JSON.parse(all[k]).ep === q.ep).forEach(k => props.deleteProperty(k));
+  Object.keys(all).filter(k => k.indexOf('sub_' + q.id + '_') === 0 && k !== key).sort((x, y) => JSON.parse(all[y]).at - JSON.parse(all[x]).at).slice(2).forEach(k => props.deleteProperty(k));
+  props.setProperty(key, JSON.stringify({ id: s.id, name: s.name, mode: s.mode, ep: s.ep, at: s.at }));
+  if (q.quiet) return { ok: true };
+  const code = push(s, { title: 'Reminders are on', body: 'You will get a message here when a check is due on your shift.' });
+  if (code >= 300) { props.deleteProperty(key); throw plain('The reminder could not be sent (' + code + '). Tell Peter.'); }
+  return { ok: true };
+}
+
+/** The message itself carries no words. The phone wakes up and asks for them here, giving its own secret address. */
+function due(q) {
+  const m = CacheService.getScriptCache().get('msg_' + web(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(q.ep))).slice(0, 22));
+  return m ? Object.assign({ ok: true }, JSON.parse(m)) : { ok: false };
+}
+
+function push(s, msg) {
+  CacheService.getScriptCache().put('msg_' + s.key.slice(-22), JSON.stringify(msg), 3600);
+  const r = UrlFetchApp.fetch(s.ep, { method: 'post', muteHttpExceptions: true,
+    headers: { TTL: '1200', Urgency: 'high', Authorization: 'vapid t=' + jwt(PUSH_HOST.exec(s.ep)[1]) + ', k=' + PUSH_PUBLIC } });
+  const code = r.getResponseCode();
+  if (code === 404 || code === 410) PropertiesService.getScriptProperties().deleteProperty(s.key);   // app removed, or reminders turned off
+  else if (code >= 300) console.error('Reminder refused', code, r.getContentText().slice(0, 300));
+  return code;
+}
+
+/** Proof for the message service that it comes from us (VAPID, ES256). Good for 12 hours, reused for 6. */
+function jwt(origin) {
+  const cache = CacheService.getScriptCache(), had = cache.get('jwt_' + origin);
+  if (had) return had;
+  const part = o => web(Utilities.newBlob(JSON.stringify(o)).getBytes());
+  const text = part({ typ: 'JWT', alg: 'ES256' }) + '.' + part({ aud: origin, exp: Math.floor(Date.now() / 1000) + 43200, sub: SITE });
+  const out = text + '.' + web(sign(text));
+  cache.put('jwt_' + origin, out, 21600);
+  return out;
+}
+
+// Google's script service has no ES256 signing of its own, so this is the standard P-256 sum.
+function sign(text) {
+  const B = BigInt, O = B(0), I = B(1), hex = h => B('0x' + h);
+  const P = hex('ffffffff00000001000000000000000000000000ffffffffffffffffffffffff'), N = hex('ffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551');
+  const G = [hex('6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296'), hex('4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5')];
+  const mod = (x, m) => { const r = x % m; return r < O ? r + m : r; };
+  const inv = (x, m) => { let a = mod(x, m), b = m, u = I, v = O; while (a > I) { const q = b / a, t = b - q * a, w = v - q * u; b = a; a = t; v = u; u = w; } return mod(u, m); };
+  const add = (p, q) => {
+    if (!p) return q; if (!q) return p;
+    if (p[0] === q[0] && p[1] !== q[1]) return null;
+    const l = p[0] === q[0] ? mod(B(3) * (p[0] * p[0] - I) * inv(B(2) * p[1], P), P) : mod((q[1] - p[1]) * inv(q[0] - p[0], P), P);
+    const x = mod(l * l - p[0] - q[0], P); return [x, mod(l * (p[0] - x) - p[1], P)];
+  };
+  const num = bytes => hex(bytes.map(b => ('0' + (b & 255).toString(16)).slice(-2)).join(''));
+  const d = num(Utilities.base64DecodeWebSafe(PUSH_KEY)), z = num(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, text));
+  for (let n = 0; ; n++) {
+    const k = num(Utilities.computeHmacSha256Signature('ES256|' + n + '|' + text, PUSH_KEY));   // secret, and never the same for two texts
+    if (k <= O || k >= N) continue;
+    let r = null, q = G;
+    for (let e = k; e > O; e = e / B(2)) { if (e % B(2) === I) r = add(r, q); q = add(q, q); }
+    const x = mod(r[0], N), s = mod(inv(k, N) * (z + x * d), N);
+    if (x === O || s === O) continue;
+    return (('0'.repeat(64) + x.toString(16)).slice(-64) + ('0'.repeat(64) + s.toString(16)).slice(-64)).match(/../g).map(h => { const b = parseInt(h, 16); return b > 127 ? b - 256 : b; });
+  }
+}
+
+/** Run this once after pasting: it asks for permission, turns on the timers for the next day's tab and the reminders, and says whether everything can be reached. */
 function setup() {
   SpreadsheetApp.openById(TEMPLATE_SHEET).getSheetByName('TEMPLATE').getName();
   DriveApp.getFolderById(FOLDER).getName();
+  onDesk(Utilities.formatDate(new Date(), ZONE, 'yyyy-MM-dd'), site(true));
+  jwt('https://fcm.googleapis.com');
   ScriptApp.getProjectTriggers().forEach(t => ScriptApp.deleteTrigger(t));
   ScriptApp.newTrigger('tomorrow').timeBased().everyMinutes(5).create();
-  console.log('All good. The next day\'s tab will start by itself. Test copy found: ' + SpreadsheetApp.openById(TEST_SHEET).getName());
+  ScriptApp.newTrigger('remind').timeBased().everyMinutes(5).create();
+  console.log('All good. The next day\'s tab will start by itself, and reminders are ready. Test copy found: ' + SpreadsheetApp.openById(TEST_SHEET).getName());
 }
