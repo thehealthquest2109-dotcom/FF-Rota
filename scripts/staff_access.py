@@ -8,6 +8,7 @@ Personal codes for the staff app.
   python scripts/staff_access.py revoke <id>   # someone has left: their code stops working
   python scripts/staff_access.py phones <file> # WhatsApp numbers, {"id": "07..."}, readable by managers only
   python scripts/staff_access.py checks <file> # who has the HACCP checks: {"url", "secret", "mode", "ids": [...]}, and if wanted "from": {id: date}, "view": [ids]
+  python scripts/staff_access.py stock <file>  # who has the stock page: the same file, with "stock": {"mode", "ids": [...]}
 
 The code is printed once and never stored, so write it down. Then commit staff_access.json to main and
 run the "Update rota" workflow: the change takes effect when that finishes.
@@ -19,7 +20,7 @@ CONFIG = os.path.join(seal.ROOT, "scripts", "rota_config.json")
 
 
 def main(argv):
-    if not argv or argv[0] not in ("list", "add", "reset", "revoke", "phones", "checks") or (argv[0] != "list" and len(argv) != 2):
+    if not argv or argv[0] not in ("list", "add", "reset", "revoke", "phones", "checks", "stock") or (argv[0] != "list" and len(argv) != 2):
         print(__doc__)
         return 2
     acc = seal.load_access()
@@ -50,6 +51,17 @@ def main(argv):
         seal.save_access(acc)
         print(f"Checks are on for {len(names)}, mode {link['mode']}{'' if link.get('url') else ', practice only (no link)'}.")
         return 0
+    if cmd == "stock":
+        link = json.load(open(pid, encoding="utf-8"))
+        want = link["stock"]["ids"]
+        names = {p["id"]: p["n"] for p in people if p["id"] in want and p["id"] in acc["people"]}
+        if set(names) != set(want):
+            print("No code yet, or not in rota_config.json:", ", ".join(sorted(set(want) - set(names))))
+            return 1
+        seal.seal_stock(acc, link, names)
+        seal.save_access(acc)
+        print(f"Stock is on for {len(names)}, mode {link['stock']['mode']}.")
+        return 0
     has = pid in acc["people"]
     if cmd == "revoke":
         if not has:
@@ -57,6 +69,7 @@ def main(argv):
             return 1
         del acc["people"][pid]
         acc.get("checks", {}).pop(pid, None)
+        acc.get("stock", {}).pop(pid, None)
         print(f"{pid}'s code is cancelled.")
     else:
         if pid not in ids:

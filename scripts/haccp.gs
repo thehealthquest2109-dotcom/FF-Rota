@@ -1,12 +1,13 @@
 /**
  * Saves the staff app's HACCP checks into the FF HACCP Google Sheets.
  * It lives in Peter's own Google account (script.google.com), deployed as a web app that runs as Peter.
- * The six values below are filled in on the private copy only. Never put them in this public project.
+ * The values below are filled in on the private copy only. Never put them in this public project.
  *
  * Each person's app holds its own pass, made from SECRET. It fixes the name written in the sheet and whether
  * the check goes to the test copy or the real sheet, so moving from test to live needs no change here.
  * It also starts the next day's tab in the real sheet once someone has filled anything in today (tomorrow(), on a timer).
  * On the same timer it reminds whoever the FOH rota has on the desk when a check is due and not done yet (remind()).
+ * It also reads and updates the coffee bar stock sheet, for the few people whose app carries a stock pass (stock()).
  * Every check is written to that day's tab. If there is no tab yet, a clean one is made from the template.
  */
 const SECRET = 'PASTE_SECRET';
@@ -15,6 +16,8 @@ const TEMPLATE_SHEET = 'PASTE_TEMPLATE_SHEET_ID';
 const FOLDER = 'PASTE_FOLDER_ID';
 const PUSH_KEY = 'PASTE_PUSH_KEY';         // private half of the key that signs reminders
 const PUSH_PUBLIC = 'PASTE_PUSH_PUBLIC';   // public half, handed to each phone
+const STOCK_SHEET = 'PASTE_STOCK_SHEET_ID';
+const STOCK_TEST = 'PASTE_STOCK_TEST_ID';
 
 const SITE = 'https://thehealthquest2109-dotcom.github.io/FF-Rota/';
 const AGAIN = 20;   // minutes until the one follow-up
@@ -37,7 +40,7 @@ function doGet() {
 
 function doPost(e) {
   let out;
-  try { const q = JSON.parse(e.postData.contents); out = q.op === 'due' ? due(q) : Object.assign(handle(q), { push: PUSH_PUBLIC }); }
+  try { const q = JSON.parse(e.postData.contents); out = q.op === 'due' ? due(q) : /^stock/.test(q.op) ? stock(q) : Object.assign(handle(q), { push: PUSH_PUBLIC }); }
   catch (err) { out = { ok: false, error: err.plain ? err.message : 'The sheet could not be reached. Try again in a minute.', stop: !!err.plain };
     if (!err.plain) console.error(err); }
   return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
@@ -380,8 +383,74 @@ function setup() {
   DriveApp.getFolderById(FOLDER).getName();
   onDesk(Utilities.formatDate(new Date(), ZONE, 'yyyy-MM-dd'), site(true));
   jwt('https://fcm.googleapis.com');
+  stockRows(SpreadsheetApp.openById(STOCK_SHEET));
   ScriptApp.getProjectTriggers().forEach(t => ScriptApp.deleteTrigger(t));
   ScriptApp.newTrigger('tomorrow').timeBased().everyMinutes(5).create();
   ScriptApp.newTrigger('remind').timeBased().everyMinutes(5).create();
   console.log('All good. The next day\'s tab will start by itself, and reminders are ready. Test copy found: ' + SpreadsheetApp.openById(TEST_SHEET).getName());
+}
+
+// ---------------------------------------------------------------- stock
+
+const STOCK_HEAD = ['Product', 'Supplier', 'Category', 'Unit', 'Pack size', 'Front count', 'Storage count', 'Total', 'Minimum',
+  'Status', 'Order qty', 'Order unit', 'Minimum source', 'Last counted'];
+
+/** Reads the stock, saves a count, or logs a restock. A checks pass does not work here, nor a stock pass on the checks. */
+function stock(q) {
+  if (!/^stock-(test|live)$/.test(q.mode) || !q.id || !q.name || q.pass !== passFor(q.id, q.name, q.mode))
+    throw plain('This phone is not allowed to use the stock list. Ask Peter.');
+  const ss = SpreadsheetApp.openById(q.mode === 'stock-live' ? STOCK_SHEET : STOCK_TEST);
+  if (q.op === 'stock') return { ok: true, items: stockRows(ss) };
+  const count = q.op === 'stockcount';
+  if (!count && q.op !== 'stockin') throw plain('Update the app and try again.');
+  const num = v => typeof v === 'number' && isFinite(v) && v >= 0 && v < 10000;
+  if (!Array.isArray(q.items) || !q.items.length || q.items.length > 200 || !q.items.every(x => x && x.p && typeof x.p === 'string' &&
+    (count ? (x.f !== undefined || x.g !== undefined) && [x.f, x.g].every(v => v === undefined || num(v)) : num(x.q) && x.q > 0)))
+    throw plain('That could not be saved. Check the numbers.');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const now = new Date(), sent = new Date(q.at), at = now - sent < 7 * 864e5 && sent - now < 6e5 ? sent : now;
+    const day = Utilities.formatDate(at, ZONE, 'yyyy-MM-dd'), uid = 'staff app ' + String(q.uid).slice(0, 40);
+    const rows = stockRows(ss), row = {}, missing = [];
+    rows.forEach((x, i) => { if (!(x.n in row)) row[x.n] = i; });
+    const items = q.items.filter(x => x.p in row || !missing.push(x.p));
+    (count ? saveCount : saveRestock)(ss, items.map(x => Object.assign({ i: row[x.p], was: rows[row[x.p]] }, x)), at, day, q.name, uid);
+    SpreadsheetApp.flush();
+    return { ok: true, saved: items.length, missing, items: stockRows(ss) };
+  } finally { lock.releaseLock(); }
+}
+
+/** One entry per line of the Stock tab, in sheet order, blank lines included so the position gives the row. */
+function stockRows(ss) {
+  const tab = ss.getSheetByName('Stock'), v = tab ? tab.getRange(1, 1, Math.max(tab.getLastRow(), 2), STOCK_HEAD.length).getValues() : [[]];
+  if (STOCK_HEAD.some((h, i) => String(v[0][i]).trim() !== h)) throw plain('The stock sheet has been rearranged, so the app cannot use it. Tell Peter.');
+  return v.slice(1).map(r => ({ n: String(r[0]).trim(), s: r[1], c: r[2], u: r[3], k: r[4], f: r[5], g: r[6], t: r[7], m: r[8],
+    o: r[9] === 'ORDER' ? r[10] : 0, ou: r[11], at: r[13] && r[13].getTime ? r[13].getTime() : 0 }));
+}
+
+function saveCount(ss, items, at, day, name) {
+  const tab = ss.getSheetByName('Stock'), week = ss.getSheetByName('Weekly counts');
+  const d = noon(day), end = Utilities.formatDate(new Date(+d + (7 - d.getUTCDay()) % 7 * 864e5), ZONE, 'yyyy-MM-dd');   // that week's Sunday
+  const n = week.getLastRow() - 1, line = {};
+  if (n > 0) week.getRange(2, 1, n, 2).getValues().forEach((r, i) => {
+    if (r[0] && r[0].getTime && Utilities.formatDate(r[0], ZONE, 'yyyy-MM-dd') === end) line[String(r[1]).trim()] = i + 2; });
+  let next = Math.max(n, 0) + 2;
+  items.forEach(x => {
+    if (x.f !== undefined) tab.getRange(x.i + 2, 6).setValue(x.f);
+    if (x.g !== undefined) tab.getRange(x.i + 2, 7).setValue(x.g);
+    tab.getRange(x.i + 2, 14).setValue(at);
+    const total = (x.f !== undefined ? x.f : +x.was.f || 0) + (x.g !== undefined ? x.g : +x.was.g || 0);
+    if (!line[x.p]) line[x.p] = next++;
+    week.getRange(line[x.p], 1, 1, 4).setValues([[Utilities.parseDate(end, ZONE, 'yyyy-MM-dd'), x.p, Math.round(total * 100) / 100, name + ', staff app']]);
+  });
+}
+
+/** Added to the log only. The counts change at the next count. A resend is spotted by the note on the date. */
+function saveRestock(ss, items, at, day, name, uid) {
+  const tab = ss.getSheetByName('Restock log'), n = tab.getLastRow() - 1;
+  if (!items.length || (n > 0 && tab.getRange(2, 1, n, 1).getNotes().some(r => r[0] === uid))) return;
+  const top = Math.max(n, 0) + 2;
+  tab.getRange(top, 1, items.length, 5).setValues(items.map(x => [Utilities.parseDate(day, ZONE, 'yyyy-MM-dd'), x.p, x.q, x.was.s, name + ', staff app']));
+  tab.getRange(top, 1, items.length, 1).setNotes(items.map(() => [uid]));
 }

@@ -4,7 +4,8 @@ const pair = crypto.generateKeyPairSync('ec', { namedCurve: 'P-256' }), jwk = pa
 const pub = Buffer.concat([Buffer.from([4]), Buffer.from(jwk.x, 'base64url'), Buffer.from(jwk.y, 'base64url')]).toString('base64url');
 const code = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'haccp.gs'), 'utf8').replace('PASTE_SECRET', 'test-secret')
   .replace('PASTE_TEST_SHEET_ID', 'TEST').replace('PASTE_TEMPLATE_SHEET_ID', 'TPL').replace('PASTE_FOLDER_ID', 'DIR')
-  .replace('PASTE_PUSH_KEY', () => pair.privateKey.export({ format: 'jwk' }).d).replace('PASTE_PUSH_PUBLIC', () => pub);
+  .replace('PASTE_PUSH_KEY', () => pair.privateKey.export({ format: 'jwk' }).d).replace('PASTE_PUSH_PUBLIC', () => pub)
+  .replace('PASTE_STOCK_SHEET_ID', 'STOCK').replace('PASTE_STOCK_TEST_ID', 'STOCKTEST');
 const blank = { A1: 'FF HACCP Daily Sheet', A2: 'Date:', A7: 'Opening', A8: '16:00', A13: 'Toilets', A14: 'Coffee Bar', A15: 'Cardio Area', A16: 'Studio', A17: 'Workshop', H20: 'Whole Milk',
   H21: 'Semi-Skimmed Milk', H22: 'Oat Milk', A21: 'Location', B21: 'Emptied? Y/N', A22: 'Black unit', B24: 'Filled? Y/N', A25: 'Black unit',
   A30: 'Floors and food areas clear', A31: 'Food sealed and off the floor', A32: 'Bins lidded and emptied', A33: 'Back door, doors and windows closed',
@@ -26,7 +27,22 @@ class Tab {
 class Book { constructor(id, name, tabs) { Object.assign(this, { id, name, tabs }); } getId() { return this.id; } getName() { return this.name; } getSheets() { return this.tabs; }
   deleteSheet(t) { this.tabs = this.tabs.filter(x => x != t); }
   getSheetByName(n) { return this.tabs.find(t => t.name == n) || null; } setActiveSheet(t) { this.a = t; } moveActiveSheet(p) { this.tabs = this.tabs.filter(t => t != this.a); this.tabs.splice(p - 1, 0, this.a); } }
-const reset = () => { cache = {}; props = {}; books = { TEST: new Book('TEST', 'test', [new Tab('How to Use', {})]), TPL: new Book('TPL', 'FF HACCP - Template', [new Tab('How to Use', {}), new Tab('TEMPLATE', blank)]) }; };
+// the stock workbook: rows of real values, with the sheet's own formulas worked out on reading
+class Grid { constructor(name, rows) { this.name = name; this.rows = rows; this.notes = {}; }
+  getLastRow() { return this.rows.length; } getName() { return this.name; }
+  value(r, c) { const x = this.rows[r - 1] || [], n = v => typeof v == 'number' ? v : 0; if (this.name != 'Stock' || r == 1 || !x[0]) return x[c - 1] ?? '';
+    const t = n(x[5]) + n(x[6]), low = t < x[8]; return c == 8 ? t : c == 10 ? (low ? 'ORDER' : 'OK') : c == 11 ? (low ? Math.max(1, Math.ceil((x[8] - t) / (x[4] || 1))) : '') : c == 12 ? (low ? (x[4] ? 'pack of ' + x[4] : x[3]) : '') : x[c - 1] ?? ''; }
+  getRange(r, c, h = 1, w = 1) { const t = this, cells = f => [...Array(h)].map((_, i) => [...Array(w)].map((_, j) => f(r + i, c + j)));
+    const put = (i, j, v) => { while (t.rows.length < i) t.rows.push([]); if (t.name == 'Stock' && [8, 10, 11, 12].includes(j)) throw new Error('wrote over a formula'); t.rows[i - 1][j - 1] = v; };
+    return { getValues: () => cells((i, j) => t.value(i, j)), getNotes: () => cells((i, j) => t.notes[i + ',' + j] || ''),
+      setValue(v) { put(r, c, v); return this; }, setValues(v) { if (v.length != h || v.some(x => x.length != w)) throw new Error('wrong size'); v.forEach((x, i) => x.forEach((y, j) => put(r + i, c + j, y))); return this; },
+      setNotes(v) { v.forEach((x, i) => x.forEach((y, j) => { t.notes[(r + i) + ',' + (c + j)] = y; })); return this; } }; } }
+const stockBook = id => new Book(id, id, [new Grid('Stock', [['Product', 'Supplier', 'Category', 'Unit', 'Pack size', 'Front count', 'Storage count', 'Total', 'Minimum', 'Status', 'Order qty', 'Order unit', 'Minimum source', 'Last counted'],
+  ['7up', 'Costco', 'Drinks', 'Can', 24, 12, 11, '', 35], ['Pepsi Max', 'Costco', 'Drinks', 'Can', 24, 10, 5, '', 48], ['Coca Cola Zero', 'Costco', 'Drinks', 'Can', 30, 33, 30, '', 60], ['Diet Coke', 'Costco', 'Drinks', 'Can', 30, 12, 24, '', 60],
+  ['Lucozade Orange', 'Costco', 'Drinks', 'Bottle', 12, 48, 0, '', 40], ['Lucozade Raspberry', 'Tesco', 'Drinks', 'Bottle', 12, 3, 0, '', 40], ['Trip Wild Strawberry', 'Costco', 'Drinks', 'Can', 12, 5, 8, '', 18], ['Whole Milk', 'Sainsburys', 'Milk', 'Bottle', '', 3, '', '', 2],
+  ['Monin Sugar Free Vanilla Syrup', 'Amazon', 'Syrups', 'Bottle', '', 0.5, '', '', 1], ['Pip & Nut Peanut Butter 1kg', 'Costco', 'Shakes and spreads', 'Tub', '', 0.8, '', '', 1], ['Workshop Coffee Beans', '', 'Coffee', 'Bag', '', 2, '', '', 3], [], []]),
+  new Grid('Order list', [['Supplier']]), new Grid('Restock log', [['Date bought', 'Product', 'Quantity (single units)', 'Supplier', 'Note']]), new Grid('Weekly counts', [['Week ending', 'Product', 'Total counted', 'Note']])]);
+const reset = () => { cache = {}; props = {}; books = { TEST: new Book('TEST', 'test', [new Tab('How to Use', {})]), TPL: new Book('TPL', 'FF HACCP - Template', [new Tab('How to Use', {}), new Tab('TEMPLATE', blank)]), STOCK: stockBook('STOCK'), STOCKTEST: stockBook('STOCKTEST') }; };
 let cache = {}, props = {}, sent = [], foh = [], opened = 0, answer = 201, siteDown = false; reset();
 const signed = b => [...b].map(x => x > 127 ? x - 256 : x), raw = v => typeof v == 'string' ? Buffer.from(v) : Buffer.from(v.map(x => x & 255));
 // the message services: take a reminder only if it is signed properly for that service, as the real ones do
@@ -44,8 +60,10 @@ const g = { Date: Clock, console: { error: e => console.log('script error', e), 
   Utilities: { Charset: {}, DigestAlgorithm: {}, computeHmacSha256Signature: (t, k) => signed(crypto.createHmac('sha256', k).update(t).digest()),
     computeDigest: (a, t) => signed(crypto.createHash('sha256').update(t).digest()), newBlob: t => ({ getBytes: () => signed(Buffer.from(t)) }),
     base64EncodeWebSafe: b => { const t = raw(b).toString('base64url'); return t + '='.repeat((4 - t.length % 4) % 4); }, base64DecodeWebSafe: t => signed(Buffer.from(t, 'base64url')),
+    parseDate: d => new Date(d + 'T00:00:00Z'),
     formatDate(d, z, f) { const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: z, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(d).map(x => [x.type, x.value]));
       return f.replace('EEEE', new Intl.DateTimeFormat('en-GB', { timeZone: z, weekday: 'long' }).format(d)).replace('MMMM', new Intl.DateTimeFormat('en-GB', { timeZone: z, month: 'long' }).format(d)).replace('yyyy', p.year).replace('MMM', 'JanFebMarAprMayJunJulAugSepOctNovDec'.substr((p.month - 1) * 3, 3)).replace('MM', p.month).replace('dd', p.day).replace(/\bd\b/, +p.day).replace('HH', p.hour).replace('mm', p.minute); } },
+  // midnight UTC is midnight in London in winter, which is when these tests are set
   LockService: { getScriptLock: () => ({ waitLock() {}, tryLock: () => true, releaseLock() {} }) }, CacheService: { getScriptCache: () => ({ get: k => cache[k] && cache[k][1] > now ? cache[k][0] : null, put: (k, v, sec) => { cache[k] = [v, now + sec * 1000]; } }) },
   PropertiesService: { getScriptProperties: () => ({ getProperty: k => props[k] || null, setProperty: (k, v) => { props[k] = v; }, deleteProperty: k => { delete props[k]; }, getProperties: () => ({ ...props }) }) },
   ScriptApp: { getProjectTriggers: () => triggers, deleteTrigger: t => { triggers = triggers.filter(x => x != t); }, newTrigger: f => ({ timeBased() { return this; }, everyMinutes(n) { this.n = n; return this; }, create() { triggers.push({ f, n: this.n }); } }) },
@@ -67,5 +85,6 @@ http.createServer((q, r) => { let b = ''; q.on('data', c => b += c).on('end', ()
   if (q.url == '/desk') return r.end(JSON.stringify(g.onDesk(b, g.site())));
   if (q.url == '/setup') { g.setup(); g.setup(); return r.end(JSON.stringify(triggers)); }
   if (q.url == '/month') { books[b] = new Book(b, b, [new Tab('How to Use', {}), new Tab('TEMPLATE', blank)]); return r.end(); }
+  if (q.url == '/move') { books.STOCKTEST.tabs[0].rows[0][5] = 'Fridge'; return r.end(); }
   if (q.url == '/set') { const { book, tab, cells } = JSON.parse(b), B = books[book]; let t = B.getSheetByName(tab); if (!t) B.tabs.push(t = new Tab(tab, blank)); Object.assign(t.v, cells); return r.end(); }
   r.end(g.doPost({ postData: { contents: b } }).s); }); }).listen(+process.argv[2] || 8766);

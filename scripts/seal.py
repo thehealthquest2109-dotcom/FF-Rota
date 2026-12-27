@@ -57,6 +57,7 @@ def issue(acc, pid):
     iv = secrets.token_bytes(12)
     acc.get("tel", {}).get("keys", {}).pop(pid, None)   # a new lock cannot open the old phone list: run 'phones' again
     acc.get("checks", {}).pop(pid, None)                # nor the old checks link: run 'checks' again
+    acc.get("stock", {}).pop(pid, None)                 # nor the stock one: run 'stock' again
     acc["people"][pid] = {"pub": b64(pub), "iv": b64(iv),
                           "priv": b64(AESGCM(code_key(code, acc)).encrypt(iv, pkcs8, None))}
     return code
@@ -106,6 +107,19 @@ def seal_checks(acc, link, names):
                               "iv": b64(iv), "d": b64(AESGCM(key).encrypt(iv, dumps(mine).encode(), None))}
 
 
+def seal_stock(acc, link, names):
+    """Who has the stock page. link: {"url", "secret", "stock": {"mode": "test" or "live"}}. names: {id: name}. Everyone else loses it."""
+    if link["stock"].get("mode") not in ("test", "live"):
+        raise ValueError('The stock mode must be "test" or "live".')
+    mode = "stock-" + link["stock"]["mode"]
+    acc["stock"] = {}
+    for pid, name in names.items():
+        key, iv = AESGCM.generate_key(256), secrets.token_bytes(12)
+        mine = {"mode": mode, "url": link["url"], "pass": pass_for(link["secret"], pid, name, mode)}
+        acc["stock"][pid] = {"k": b64(ser.load_der_public_key(unb64(acc["people"][pid]["pub"])).encrypt(key, OAEP)),
+                             "iv": b64(iv), "d": b64(AESGCM(key).encrypt(iv, dumps(mine).encode(), None))}
+
+
 def pack(d):
     """Short strings instead of repeated field names: the locked file cannot be compressed later, so shrink it first."""
     ids = [p["id"] for p in d["people"]]
@@ -136,7 +150,8 @@ def seal(data, acc):
         pub = ser.load_der_public_key(unb64(a["pub"]))
         ck = acc.get("tel", {}).get("keys", {}).get(pid)
         ch = acc.get("checks", {}).get(pid)
-        who.append({**({"c": ck} if ck else {}), **({"g" if ch.get("from") else "h": {k: ch[k] for k in ("k", "iv", "d")}} if ch else {}), "iv": a["iv"], "p": a["priv"], "k": b64(pub.encrypt(dumps({"id": pid, "k": b64(key)}).encode(), OAEP))})
+        st = acc.get("stock", {}).get(pid)       # s: the stock link
+        who.append({**({"c": ck} if ck else {}), **({"s": st} if st else {}), **({"g" if ch.get("from") else "h": {k: ch[k] for k in ("k", "iv", "d")}} if ch else {}), "iv": a["iv"], "p": a["priv"], "k": b64(pub.encrypt(dumps({"id": pid, "k": b64(key)}).encode(), OAEP))})
     if not who:
         raise ValueError("Nobody has a code, so nobody could open the app. Run scripts/staff_access.py add <id>.")
     tel = acc.get("tel")

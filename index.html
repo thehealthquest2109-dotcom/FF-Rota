@@ -187,8 +187,138 @@ h1{font-family:'Cormorant Garamond',serif;font-weight:400;font-size:50px;line-he
 .cf input{width:100%;min-width:0;font:inherit;font-size:20px;letter-spacing:.12em;text-transform:uppercase;padding:15px 14px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:0}
 .cf input::placeholder{color:var(--mute);opacity:.55}.cf button{background:var(--ink);color:var(--bg);padding:16px;font-size:12px;letter-spacing:.2em;text-transform:uppercase;font-weight:500}.cf button:disabled{opacity:.6}
 .cf p{color:var(--warn);font-size:14px;min-height:21px}
+.pn{font-weight:inherit;color:inherit;text-align:inherit;text-decoration:underline;text-decoration-color:var(--line);text-decoration-thickness:1px;text-underline-offset:4px;position:relative}
+.pn::after{content:"";position:absolute;inset:-12px -8px}.pn:hover{text-decoration-color:currentColor}
+.tm8{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.tm8 button{min-height:44px;padding:8px 14px;border:1px solid var(--line);background:var(--bg);font-size:15px;font-weight:500}
+.dy{display:flex;gap:14px;padding:15px 0;border-bottom:1px solid var(--line)}.dy:first-child{border-top:1px solid var(--line)}.dy.off{color:var(--mute)}
+.dy .dl{width:104px;flex:none;font-family:'Cormorant Garamond',serif;font-size:21px;font-weight:500;line-height:1.15}.dy .dl small{display:block;font:500 12.5px Jost,system-ui,sans-serif;color:var(--soft);margin-top:3px}
+.dy ul{list-style:none;flex:1;min-width:0}.dy li{font-size:15.5px;font-weight:600;line-height:1.35}.dy li+li{margin-top:8px}.dy li small{display:block;font-size:13.5px;font-weight:400;color:var(--soft)}.dy.off li{font-weight:400}
+.pwa{text-align:center;margin-top:16px}.wks{margin-top:26px}
+.st3{display:grid;grid-template-columns:repeat(3,1fr);margin-top:22px;border:1px solid var(--line)}.st3.two{grid-template-columns:1fr 1fr;margin-top:12px}.st3 button{min-height:48px;padding:6px 2px;font-size:15px;font-weight:500;color:var(--soft);background:var(--card)}
+.st3 button+button{border-left:1px solid var(--line)}.st3 .on{background:var(--ink);color:var(--bg)}
+.sp{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:24px 0 6px}.sp h2{font-family:'Cormorant Garamond',serif;font-weight:500;font-size:26px;line-height:1.1}.sp button{min-height:44px;padding:0 16px;border:1px solid var(--line);background:var(--card);font-size:14px;font-weight:500}
+.od2{display:flex;gap:12px;align-items:center;width:100%;min-height:60px;padding:10px 0;border-top:1px solid var(--line);text-align:left}
+.od2 i{flex:none;width:22px;height:22px;border:1.5px solid var(--mute);font-style:normal;font-size:14px;line-height:19px;text-align:center}.od2.on i{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.od2 span{flex:1;min-width:0}.od2 b{display:block;font-size:16px;font-weight:600;line-height:1.3;overflow-wrap:anywhere}.od2 small{display:block;font-size:13.5px;color:var(--soft);margin-top:2px}.od2 u{text-decoration:none;font-size:15px;font-weight:600;text-align:right;max-width:104px}.od2.on span,.od2.on u{opacity:.5;text-decoration:line-through}
+.sw2{border:1px solid var(--line);background:var(--card);padding:14px;margin-top:8px}.sw2.q{border-color:var(--warn);background:#fbf3ea}.sw2 .a{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}.sw2 .a b{font-size:16px;font-weight:600;line-height:1.3;overflow-wrap:anywhere}.sw2 .a small{display:block;font-size:13.5px;color:var(--soft);margin-top:2px}
+.sw2 .x{flex:none;width:44px;height:44px;margin:-10px -10px 0 0;font-size:22px;color:var(--soft)}.sw2 .c{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}.stp{display:flex;border:1px solid var(--mute);background:#fff}.stp button{width:46px;min-height:46px;font-size:22px}
+.stp input{width:66px;text-align:center;font:inherit;font-size:18px;font-weight:600;border:0;border-left:1px solid var(--line);border-right:1px solid var(--line);background:#fff;color:var(--ink);border-radius:0}
+.sg{display:flex;border:1px solid var(--mute)}.sg button{min-height:46px;padding:0 12px;font-size:14px;font-weight:500;background:#fff}.sg .on{background:var(--ink);color:var(--bg)}.sw2 select{width:100%;margin-top:10px;font:inherit;font-size:16px;padding:12px;border:1px solid var(--mute);background:#fff;color:var(--ink);border-radius:0}
+.say{margin-top:14px}.say+.sm{margin-top:12px;font-size:14px;color:var(--soft);line-height:1.5}.say textarea{font:inherit;font-size:17px;line-height:1.45;width:100%;display:block;padding:12px;border:1px solid var(--mute);background:#fff;color:var(--ink);border-radius:0;resize:vertical}.say button{min-height:46px;padding:0 18px;margin-top:8px;border:1px solid var(--ink);background:var(--card);font-size:15px;font-weight:500}
+.sbar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--bg);border-top:1px solid var(--line);padding:10px 20px calc(10px + env(safe-area-inset-bottom))}.sbar div{max-width:440px;margin:0 auto;display:flex;gap:12px;align-items:center}.sbar .go{margin:0;min-height:58px}.sbar .go:disabled{opacity:.35}
+.mic{flex:none;width:58px;height:58px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center}.mic.live2{background:var(--warn)}.sbx{height:96px}
 </style>
 
+<script>
+/* FF Stock - speech parser. Turns a dictated sentence into product + quantity rows. */
+(function (root) {
+  var WORDS = { zero: 0, nought: 0, none: 0, one: 1, two: 2, to: 2, too: 2, three: 3, four: 4, for: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10,
+    eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19,
+    twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90, hundred: 100, half: 0.5, quarter: 0.25 };
+  var FRONT = ['front', 'fridge', 'fridges', 'counter', 'cupboard', 'cupboards', 'shelf', 'display', 'bar'];
+  var STORAGE = ['storage', 'store', 'storeroom', 'stockroom', 'back', 'downstairs'];
+  var FILLER = ['for', 'to', 'too', 'of', 'the', 'and', 'then', 'next', 'we', 'have', 'has', 'got', 'there', 'are', 'is', 'in', 'a', 'x', 'cans', 'can', 'bottles', 'bottle', 'bars', 'bar', 'bags', 'bag', 'tubs', 'tub', 'boxes', 'box', 'packs', 'pack'];
+  // Words recognisers commonly mishear -> the word we want
+  var ALIASES = { 'coke zero': 'coca cola zero', 'seven up': '7up', '7 up': '7up', nakid: 'nakd', naked: 'nakd', nagomi: 'nagomi', 'my protein': 'myprotein',
+    peps: 'pepsi', trek: 'trek', lucozade: 'lucozade', monin: 'monin', 'vitamin well': 'vitamin well' };
+
+  function normalise(s) {
+    s = ' ' + String(s).toLowerCase().replace(/[^a-z0-9.\s]/g, ' ').replace(/\s+/g, ' ') + ' ';
+    Object.keys(ALIASES).forEach(function (k) { s = s.split(' ' + k + ' ').join(' ' + ALIASES[k] + ' '); });
+    return s.trim();
+  }
+
+  function isNumberToken(t) { return /^\d+(\.\d+)?$/.test(t) || (t in WORDS); }
+  function numberValue(t) { return /^\d/.test(t) ? parseFloat(t) : WORDS[t]; }
+
+  // Read a run of number tokens: "twenty five" -> 25, "point five" handled below, "3 and a half" -> 3.5
+  function readNumber(tokens, i) {
+    var t = tokens[i];
+    var DIG = { oh: 0, o: 0, zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9 };
+    function digits(k) { var s = '', d; while (k < tokens.length && ((tokens[k] in DIG) || /^\d$/.test(tokens[k]))) { d = /^\d$/.test(tokens[k]) ? tokens[k] : DIG[tokens[k]]; s += d; k++; } return { s: s, k: k }; }
+    if (t === 'point') { var d0 = digits(i + 1); if (d0.s) return { value: parseFloat('0.' + d0.s), next: d0.k }; return null; }
+    if (!isNumberToken(t)) return null;
+    // "for 3" / "to 5": the word, not the numbers four / two
+    if ((t === 'to' || t === 'too' || t === 'for') && tokens[i + 1] && (isNumberToken(tokens[i + 1]) || tokens[i + 1] === 'point')) return null;
+    var v = numberValue(t), j = i + 1;
+    if (/^\d/.test(t) && tokens[j] === 'point' && digits(j + 1).s) {
+      var d1 = digits(j + 1); v = parseFloat(t + '.' + d1.s); j = d1.k;
+    } else if (v >= 20 && v % 10 === 0 && j < tokens.length && tokens[j] in WORDS && WORDS[tokens[j]] < 10 && WORDS[tokens[j]] > 0 && !/^\d/.test(tokens[j])) {
+      v += WORDS[tokens[j]]; j++;
+    } else if (tokens[j] === 'and' && tokens[j + 1] === 'a' && tokens[j + 2] === 'half') { v += 0.5; j += 3; }
+    else if (tokens[j] === 'and' && tokens[j + 1] === 'half') { v += 0.5; j += 2; }
+    else if (tokens[j] === 'half' && v < 20 && !/^\d/.test(t) === false) { v += 0.5; j++; }
+    return { value: v, next: j };
+  }
+
+  function keyWords(name) {
+    // drop sizes like 4.5kg, 720g, 1kg and punctuation; keep brand/flavour words
+    return normalise(name).split(' ').filter(function (w) { return w && !/^\d+(\.\d+)?(kg|g|ml|l)$/.test(w) && FILLER.indexOf(w) < 0; });
+  }
+
+  function buildIndex(products) {
+    return products.map(function (p) { return { name: p, words: keyWords(p) }; });
+  }
+
+  function match(index, phrase) {
+    var words = normalise(phrase).split(' ').filter(function (w) { return w && FILLER.indexOf(w) < 0; });
+    if (!words.length) return null;
+    var best = null, bestScore = 0, second = 0;
+    index.forEach(function (p) {
+      var hit = 0;
+      words.forEach(function (w) {
+        if (p.words.indexOf(w) >= 0) hit += 1;
+        else if (w.length > 3 && p.words.some(function (pw) { return pw.indexOf(w) === 0 || w.indexOf(pw) === 0 && pw.length > 3; })) hit += 0.6;
+      });
+      // reward covering the phrase, lightly punish products with lots of unspoken words
+      var score = hit / words.length - 0.03 * Math.max(0, p.words.length - hit);
+      if (hit === 0) score = 0;
+      if (score > bestScore) { second = bestScore; bestScore = score; best = p; }
+      else if (score > second) second = score;
+    });
+    if (!best || bestScore < 0.4) return null;
+    return { name: best.name, score: bestScore, ambiguous: second >= bestScore - 0.001 };
+  }
+
+  /**
+   * parse(transcript, products, opts)
+   * opts.location: 'front' | 'storage' starting location (spoken location words switch it)
+   * Returns [{ heard, product, qty, location, ambiguous }]
+   */
+  function parse(transcript, products, opts) {
+    opts = opts || {};
+    var st = opts.state; // optional {loc, phrase}: carries a half-heard item across dictation chunks
+    var loc = (st && st.loc) || opts.location || 'front';
+    var index = buildIndex(products);
+    var tokens = normalise(transcript).split(' ').filter(Boolean);
+    var out = [], phrase = (st && st.phrase) ? st.phrase.slice() : [];
+    var i = 0;
+    while (i < tokens.length) {
+      var t = tokens[i];
+      if (FRONT.indexOf(t) >= 0 && !(t === 'bar' && phrase.length)) { loc = 'front'; i++; phrase = []; continue; }
+      if (STORAGE.indexOf(t) >= 0) {
+        loc = 'storage'; i++;
+        if (tokens[i] === 'room') i++;
+        phrase = []; continue;
+      }
+      var n = (t === 'zero' && /\b(cola|well)\b/.test(phrase.join(' ')) && !/\b(zero)\b/.test(phrase.join(' '))) ? null : readNumber(tokens, i);
+      if (n && phrase.length) {
+        var m = match(index, phrase.join(' '));
+        out.push({ heard: phrase.join(' '), product: m ? m.name : null, qty: n.value, location: loc, ambiguous: m ? m.ambiguous : false });
+        phrase = []; i = n.next; continue;
+      }
+      if (n && !phrase.length) { i = n.next; continue; } // stray number
+      if (t === 'next' || t === 'then') { i++; continue; }
+      phrase.push(t); i++;
+    }
+    if (st) { st.loc = loc; st.phrase = phrase; }
+    return out;
+  }
+
+  var api = { parse: parse, normalise: normalise, match: match, buildIndex: buildIndex };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.FFParser = api;
+})(this);
+</script>
 <script>
 const LOGO="icons/ff-wordmark.png";
 let SEALED=null; // the locked rota, from rota.json (see scripts/seal.py)
@@ -307,12 +437,12 @@ const cf=t=>{const[h,x]=t.split(':').map(Number);return(h%12||12)+(x?':'+p2(x):'
 const hf=x=>(Math.round(x*100)/100)+'h';
 // manager and owner: who is on now and who follows
 function todayCard(){
- const{on,next}=onShiftNow(),nm=id=>{if(id==me)return'You';const q=person(id);return esc(q?q.n:id)};
+ const{on,next}=onShiftNow(),nm=id=>pn(id,id==me?'You':(person(id)||{n:id}).n);
  const what=s=>s.t=='k'?(s.id==me?'are':'is')+' locking up now':(s.id==me?'are':'is')+' on now until '+f12(s.b)+(s.t=='r'?' (Run Club)':'');
  return'<div class="onnow td rise d2"><h2>On now</h2>'+(on.length?on.map(s=>'<p class="ons"><i class="live"></i><span><b>'+nm(s.id)+'</b> '+what(s)+'</span>'+wa(s.id,1)+'</p>').join(''):'<p class="ons"><i class="live" style="background:#8a7f75;box-shadow:none"></i><span>No one is on shift right now</span></p><p class="nx">'+esc(gymStatus().txt)+'</p>')+
  '<h2>Followed by</h2>'+(next.length?next.map(s=>'<div class="lt"><span>'+nm(s.id)+'</span><span>'+f12(s.a)+' \u2013 '+f12(s.b)+'</span>'+wa(s.id,1)+'</div>').join(''):'<p class="nx">Nobody else today</p>')+
  // team members based elsewhere in the building, so not on the desk rota
- R.people.filter(q=>q.at&&q.id!=me).map(q=>'<h2>'+esc(q.at)+'</h2><div class="lt at"><span>'+esc(q.n)+'</span>'+wa(q.id,1)+'</div>').join('')+'</div>';
+ R.people.filter(q=>q.at&&q.id!=me).map(q=>'<h2>'+esc(q.at)+'</h2><div class="lt at"><span>'+pn(q.id,q.n)+'</span>'+wa(q.id,1)+'</div>').join('')+'</div>';
 }
 function mgrCard(wd){
  const lab=k=>dow(k).slice(0,3)+' '+dd(k)+' '+mon(k).slice(0,3),probs=[];
@@ -326,9 +456,9 @@ function mgrCard(wd){
  const horizon='<div class="att '+(ahead<7?'warn':'')+'"><i></i><span>Rota published until '+lab(R.to)+' ('+(ahead<0?'already ended':ahead==0?'today':ahead+' day'+(ahead==1?'':'s')+' ahead')+').'+(ahead<7?' Add the next month to the sheet and it will appear here.':'')+'</span></div>';
  const mk=nowKey.slice(0,7),mo={},wk={};
  for(const k of Object.keys(R.shifts))for(const s of R.shifts[k]){if(s.t=='k')continue;const d=dur(s);if(k.startsWith(mk))mo[s.id]=(mo[s.id]||0)+d;if(wd.includes(k))wk[s.id]=(wk[s.id]||0)+d}
- const hrows=R.people.filter(q=>mo[q.id]||wk[q.id]).map(q=>'<div class="hr2"><span>'+esc(q.n)+'</span><span>'+(wk[q.id]?hf(wk[q.id]):'\u2013')+'</span><span>'+(mo[q.id]?hf(mo[q.id]):'\u2013')+'</span></div>').join('');
+ const hrows=R.people.filter(q=>mo[q.id]||wk[q.id]).map(q=>'<div class="hr2"><span>'+pn(q.id,q.n)+'</span><span>'+(wk[q.id]?hf(wk[q.id]):'\u2013')+'</span><span>'+(mo[q.id]?hf(mo[q.id]):'\u2013')+'</span></div>').join('');
  const tot=o=>Object.values(o).reduce((a,b)=>a+b,0);
- return'<div class="card rise d3" id="mgr"><h2>Manager overview</h2><p class="sm">Only managers and the owner see this.</p>'+att+horizon+'<div class="hrs"><h2 class="hh">Hours rostered</h2><div class="hr2 hd"><span>Name</span><span>Week</span><span>'+MN[+mk.slice(5)-1].slice(0,3)+'</span></div>'+hrows+'<div class="hr2" style="font-weight:600"><span>Total</span><span>'+hf(tot(wk))+'</span><span>'+hf(tot(mo))+'</span></div></div></div>';
+ return'<div class="card rise d3" id="mgr"><h2>Manager overview</h2><p class="sm">Only managers and the owner see this.</p>'+att+horizon+'<div class="hrs"><h2 class="hh">Hours rostered</h2><div class="hr2 hd"><span>Name</span><span>Week</span><span>'+MN[+mk.slice(5)-1].slice(0,3)+'</span></div>'+hrows+'<div class="hr2" style="font-weight:600"><span>Total</span><span>'+hf(tot(wk))+'</span><span>'+hf(tot(mo))+'</span></div></div><h2 class="hh">Next 7 days</h2><div class="tm8">'+[...R.people].sort((a,b)=>a.n<b.n?-1:1).map(q=>'<button type="button" data-who="'+esc(q.id)+'">'+esc(q.n)+'</button>').join('')+'</div></div>';
 }
 // ---- personal codes: the rota is encrypted in this page and each person's code opens it as them ----
 const unb=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),b6=b=>btoa(String.fromCharCode(...new Uint8Array(b)));
@@ -359,12 +489,16 @@ async function unlock(kek){
    const ck=await S.importKey('raw',await S.decrypt({name:'RSA-OAEP'},priv,unb(wh.k)),'AES-GCM',false,['decrypt']);
    hc=JSON.parse(new TextDecoder().decode(await S.decrypt({name:'AES-GCM',iv:unb(wh.iv)},ck,unb(wh.d))));
   }catch(e){}
+  STL=null;if(w.s)try{ // the stock list: only some locks carry it
+   const ck=await S.importKey('raw',await S.decrypt({name:'RSA-OAEP'},priv,unb(w.s.k)),'AES-GCM',false,['decrypt']);
+   STL=JSON.parse(new TextDecoder().decode(await S.decrypt({name:'AES-GCM',iv:unb(w.s.iv)},ck,unb(w.s.d))));
+  }catch(e){}
   if(JSON.stringify(hc)!=JSON.stringify(HCL)){HCL=hc;hcDay={day:'',cells:{},times:{}}}hcFrom();
   R=BAKED;me=got.id;return true;
  }
  return false;
 }
-let stopped=false,TEL={};
+let stopped=false,TEL={},STL=null;
 const waIcon='<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>';
 // opens a WhatsApp chat with that person; nothing is shown for yourself or anyone without a number
 const wa=(id,label)=>{if(id==me||!TEL[id])return'';const q=person(id);return'<a class="wa'+(label?'':' ic')+'" href="https://wa.me/'+encodeURIComponent(TEL[id])+'" target="_blank" rel="noopener" aria-label="Message '+esc(q?q.n:id)+' on WhatsApp">'+waIcon+(label?'<span>WhatsApp</span>':'')+'</a>'};
@@ -378,15 +512,15 @@ function codeScreen(quiet){
   if(!SEALED)await sync();
   if(!SEALED){b.disabled=false;b.textContent='Open my rota';msg.textContent='No signal. Connect to the internet and try again.';return}
   let ok=false,kek;try{kek=await codeKey(i.value);ok=await unlock(kek)}catch(x){}
-  if(ok){hcSync().then(psCheck).then(()=>{if(page=='checks')render(true)});try{localStorage.setItem('ff_key',kek)}catch(x){}i.blur();stopped=false;sel=nowKey;dismissed=false;render();scrollTo(0,0)}
+  if(ok){stSync();hcSync().then(psCheck).then(()=>{if(page=='checks')render(true)});try{localStorage.setItem('ff_key',kek)}catch(x){}i.blur();stopped=false;sel=nowKey;dismissed=false;render();scrollTo(0,0)}
   else{b.disabled=false;b.textContent='Open my rota';msg.textContent='That code is not right. Check it and try again.'}};
 }
 function signOut(){
- const w=hcOut().filter(q=>q.me==me).length;
- if(!confirm((w?w+' of your checks '+(w==1?'has':'have')+' not reached the sheet yet and will be lost. ':'')+'Sign out on this phone? You will need your code to get back in.'))return;
+ const w=hcOut().filter(q=>q.me==me).length,w2=stOut().filter(q=>q.me==me).length;
+ if(!confirm((w?w+' of your checks '+(w==1?'has':'have')+' not reached the sheet yet and will be lost. ':'')+(w2?'Some stock you saved has not reached the sheet yet and will be lost. ':'')+'Sign out on this phone? You will need your code to get back in.'))return;
  if(HC&&stored('ff_push'))psOff();ps='';psMsg='';
- try{localStorage.removeItem('ff_key');localStorage.removeItem('ff_sig_'+me);localStorage.removeItem(SAVED);localStorage.removeItem(HCD);localStorage.removeItem(HCQ)}catch(e){}
- R=BAKED=me=HC=HCL=null;page='home';TEL={};dismissed=false;render();
+ try{localStorage.removeItem('ff_key');localStorage.removeItem('ff_sig_'+me);localStorage.removeItem(SAVED);localStorage.removeItem(HCD);localStorage.removeItem(HCQ);for(const k of STK)localStorage.removeItem(k)}catch(e){}
+ stStop();stR={count:[],stockin:[]};R=BAKED=me=HC=HCL=STL=null;page='home';TEL={};dismissed=false;render();
 }
 // ---- getting the rota: open on the copy saved on this phone, then fetch the latest behind the scenes ----
 const SAVED='ff_rota',FORMAT=2;
@@ -403,7 +537,7 @@ async function fetchRota(){ // true if a newer rota arrived
  if(SEALED&&next.iv==SEALED.iv)return false;
  const old=SEALED,k=stored('ff_key');SEALED=next;
  if(k){let ok;try{ok=await unlock(k)}catch(e){SEALED=old;return false}
-  if(!ok&&stored('ff_key')==k){stopped=true;R=BAKED=me=HC=HCL=null;page='home';TEL={};try{localStorage.removeItem('ff_key')}catch(e){}}}
+  if(!ok&&stored('ff_key')==k){stopped=true;stStop();R=BAKED=me=HC=HCL=STL=null;page='home';TEL={};try{localStorage.removeItem('ff_key')}catch(e){}}}
  try{localStorage.setItem(SAVED,raw)}catch(e){}
  return true;
 }
@@ -420,7 +554,7 @@ function waiting(){ // signed in, but nothing saved on this phone yet and no sig
  put('<div class="top">'+rfBtn+logoImg+'</div><div class="rule"></div><h1>No signal.</h1><p class="sub">Your rota will open as soon as this phone is online.</p>');
  $('#rf').onclick=()=>location.reload();
 }
-addEventListener('online',()=>{if(!R&&stored('ff_key'))location.reload();else{update();hcSync()}});
+addEventListener('online',()=>{if(!R&&stored('ff_key'))location.reload();else{update();hcSync();stSync()}});
 async function update(){if(await sync()&&(R||stopped))render(!stopped)}
 function footer(){
  let up='';if(R&&R.updated){const mins=Math.max(0,Math.round((Date.now()-new Date(R.updated))/60000));up='Rota updated '+(mins<2?'just now':mins<60?mins+' minutes ago':mins<1440?Math.round(mins/60)+' hours ago':Math.round(mins/1440)+' days ago')}
@@ -602,13 +736,163 @@ function hcScreen(quiet){
 const blurAll=()=>{const a=document.activeElement;if(a&&a.blur)a.blur()};
 function hcOpen(){page='checks';openT=null;form={};hcMsg='';try{history.pushState({checks:1},'')}catch(e){}render();scrollTo(0,0);hcSync()}
 function hcLeave(){page='home';openT=null;form={};render(true);scrollTo(0,0)}
-addEventListener('popstate',()=>{if(page=='checks')hcLeave()});
+addEventListener('popstate',()=>{if(page=='checks')hcLeave();else if(page!='home')subLeave()});
+
+// ---- pages that open from the home page and close with the phone's back button ----
+let whoId=null,homeY=0;
+function subOpen(p){if(page=='home')homeY=scrollY;page=p;stMsg=stSaid='';if(p=='stock')stTab='order';try{history.pushState({sub:1},'')}catch(e){}render();scrollTo(0,0);if(p=='stock')stSync()}
+function subLeave(){stStop();page='home';render(true);scrollTo(0,homeY)}
+const subBack=()=>history.state&&history.state.sub?history.back():subLeave();
+const subTop=(eb,h)=>'<div class="top"><button class="rf" id="sbk" aria-label="Back to the rota">\u2039</button>'+logoImg+'</div><div class="rule"></div><p class="eyebrow">'+eb+'</p><h1>'+h+'</h1>';
+
+// ---- one person's next 7 days. Managers and the owner can tap any name; for everyone else it is plain text ----
+const pn=(id,label)=>person(me).mgr?'<button type="button" class="pn" data-who="'+esc(id)+'" aria-label="'+esc(label)+', next 7 days">'+esc(label)+'</button>':esc(label);
+// class teachers are listed by first name; the ones who are not in the app are looked up by that name alone
+const whoOf=n=>{const q=R.people.find(q=>q.n.toLowerCase()==n.toLowerCase());return q?q.id:'name:'+n};
+function whoBind(){app.querySelectorAll('[data-who]').forEach(b=>b.onclick=()=>{whoId=b.dataset.who;subOpen('who')})}
+function whoDays(id){
+ const q=person(id),n=q?q.n:id.slice(5);
+ return[...Array(7)].map((_,i)=>{const k=keyOf(new Date(+dayOf(nowKey)+i*864e5)),pub=k<=R.to;
+  const s=(R.shifts[k]||[]).filter(x=>x.id==id).map(x=>({at:m(x.a),t:x.t=='k'?'Lock up '+f12(x.a):f12(x.a)+' \u2013 '+f12(x.b),l:x.t=='r'?'Run Club':x.t=='k'?'':'Front of house',h:x.t=='k'?0:dur(x)}));
+  const c=((R.classes||{})[k]||[]).filter(x=>(x.by||'').toLowerCase()==n.toLowerCase()).map(x=>({at:m(x.a),t:f12(x.a)+' \u2013 '+f12(x.b),l:clsName(x.n)+(x.d=='pilates'?' (Pilates)':''),h:0,c:1}));
+  return{k,items:[...s,...c].sort((a,b)=>a.at-b.at),none:!pub?'Not published yet':hr(k)===null?'Gym closed':'Off'}});
+}
+const clsName=s=>s.toLowerCase().replace(/\b[a-z]/g,c=>c.toUpperCase()).replace(' Int/adv',' Int/Adv');
+function whoScreen(quiet){
+ const q=person(whoId),n=q?q.n:whoId.slice(5),D=whoDays(whoId),all=D.flatMap(d=>d.items),h=all.reduce((a,x)=>a+x.h,0),c=all.filter(x=>x.c).length;
+ const sum=[h?hm(Math.round(h*60))+' on shift':'',c?c+(c==1?' class':' classes'):''].filter(Boolean).join(' and ')||'Nothing on the rota';
+ const lab=k=>dow(k)+'<small>'+(k==nowKey?'Today, ':dayWord(k)=='Tomorrow'?'Tomorrow, ':'')+dd(k)+' '+mon(k).slice(0,3)+'</small>',w=wa(whoId,1),y=scrollY;
+ if(!put(subTop('Next 7 days',esc(n)+'.')+'<p class="sub">'+(q&&q.at?esc(q.at)+'. ':'')+sum+'.</p>'+(w?'<p class="pwa">'+w+'</p>':'')+
+  '<div class="wks">'+D.map(d=>'<div class="dy'+(d.items.length?'':' off')+'"><div class="dl">'+lab(d.k)+'</div><ul>'+(d.items.length?d.items.map(x=>'<li>'+x.t+(x.l?'<small>'+esc(x.l)+'</small>':'')+'</li>').join(''):'<li>'+d.none+'</li>')+'</ul></div>').join('')+'</div>',quiet))return;
+ scrollTo(0,y);$('#sbk').onclick=subBack;
+}
+
+// ---- coffee bar stock: what to order, counts and restocks, saved to the stock sheet (stock() in scripts/haccp.gs) ----
+// Shown only to people whose lock carries a stock link (scripts/staff_access.py stock).
+const STD='ff_st_day',STQ='ff_st_out',STF='ff_st_draft',STX='ff_st_ticks',STK=[STD,STQ,STF,STX];
+const stGet=(k,d)=>{try{return JSON.parse(stored(k))||d}catch(e){return d}};
+let stTab='order',stLoc='f',stAll=false,stMsg='',stSay='',stBusy=null,stStale=false,stTick=stGet(STX,{}),stR=stGet(STF,{count:[],stockin:[]});
+const stOut=()=>stGet(STQ,[]);
+const isN=v=>typeof v=='number'&&isFinite(v);
+const stKeep=()=>keepLS(STF,stR);
+// what the sheet last said, plus counts still waiting to be sent
+function stItems(){const o=stGet(STD,null);if(!o||!STL||o.mode!=STL.mode)return null;const L=o.items.map(x=>({...x}));
+ for(const q of stOut())if(q.me==me&&q.op=='stockcount')for(const i of q.items){const x=L.find(x=>x.n==i.p);if(!x)continue;if('f'in i)x.f=i.f;if('g'in i)x.g=i.g;x.t=Math.round(((+x.f||0)+(+x.g||0))*100)/100;x.at=Date.parse(q.at);
+  const low=x.m!==''&&x.t<+x.m;x.o=low?Math.max(1,Math.ceil((x.m-x.t)/(+x.k||1))):0;x.ou=low?(x.k?'pack of '+x.k:x.u):''} // as the sheet will work it out
+ return L}
+async function stCall(body){const stop=new AbortController(),timer=setTimeout(()=>stop.abort(),25000);
+ try{const r=await fetch(STL.url,{method:'POST',body:JSON.stringify({...body,id:me,name:person(me).n,mode:STL.mode,pass:STL.pass}),signal:stop.signal});if(!r.ok)throw 0;return await r.json()}finally{clearTimeout(timer)}}
+function stSync(){if(!STL||!me)return Promise.resolve();return stBusy||(stBusy=stRun().finally(()=>{stBusy=null;if(R)render(true)}))}
+async function stRun(){const who=me,mode=STL.mode,take=r=>keepLS(STD,{mode,items:r.items.filter(x=>x.n)});
+ try{
+  let q,got=false;
+  while((q=stOut().find(x=>x.me==who))){ // oldest first; nothing leaves the queue until the sheet has it
+   const r=await stCall({op:q.op,items:q.items,at:q.at,uid:q.uid});if(me!=who)return;
+   if(!r.ok&&!r.stop)throw 0;
+   if(r.ok){take(r);got=true}
+   keepLS(STQ,stOut().filter(x=>x.uid!=q.uid));
+   stMsg=!r.ok?'Not saved. '+r.error:r.missing.length?'Not in the sheet, so not saved: '+r.missing.join(', ')+'.':'';
+   if(r.ok&&!stMsg)stSaid=(q.op=='stockcount'?'Count saved: ':'Restock saved: ')+r.saved+(r.saved==1?' product.':' products.');
+  }
+  if(!got){const r=await stCall({op:'stock'});if(me!=who)return;if(r.ok)take(r);else if(r.stop)stMsg=r.error;else throw 0}
+  stStale=false;
+ }catch(e){stStale=true}
+}
+let stSaid='';
+const stOrder=L=>L.filter(x=>+x.o>0);
+function stCard(){if(!STL)return'';const L=stItems(),n=L?stOrder(L).length:0,w=stOut().filter(q=>q.me==me).length;
+ return'<div class="card rise d2" id="stc"><h2>Coffee bar stock</h2><p class="sm">'+(L?(n?n+(n==1?' product':' products')+' to order':'Nothing to order right now'):'Counts, restocks and what to order')+(w?'. '+w+(w==1?' save':' saves')+' waiting for signal':'')+'</p><button class="go" id="stgo">Open stock</button></div>'}
+const stDay=t=>{const d=new Date(t),k=lk(d);return k==nowKey?'today':dd(k)+' '+mon(k).slice(0,3)};
+function stOrderHtml(L){
+ const O=stOrder(L),by={},cat={};O.forEach(x=>(by[x.s||'No supplier set']=by[x.s||'No supplier set']||[]).push(x));L.forEach(x=>(cat[x.c||'Other']=cat[x.c||'Other']||[]).push(x));
+ return(O.length?Object.keys(by).sort().map(s=>'<div class="sp"><h2>'+esc(s)+'</h2><button type="button" data-copy="'+esc(s)+'">Copy list</button></div>'+by[s].map(x=>'<button type="button" class="od2'+(stTick[x.n]?' on':'')+'" data-tick="'+esc(x.n)+'" aria-pressed="'+!!stTick[x.n]+'"><i aria-hidden="true">'+(stTick[x.n]?'\u2713':'')+'</i><span><b>'+esc(x.n)+'</b><small>Have '+esc(x.t)+', minimum '+esc(x.m)+'</small></span><u>'+esc(x.o)+' '+(/^pack/.test(x.ou)?(x.o==1?'':'\u00d7 '):'')+esc(x.ou).toLowerCase()+'</u></button>').join('')).join('')+
+  (O.some(x=>stTick[x.n])?'<button type="button" class="lk" id="stut">Clear ticks</button>':'<p class="sm cn">Tick things off as you buy them. Ticks stay on this phone.</p>'):'<p class="empty">Everything is above its minimum. Nothing to order.</p>')+
+  '<button type="button" class="all" id="stal" style="margin-top:26px" aria-expanded="'+stAll+'">'+(stAll?'Hide all stock':'Show all stock ('+L.length+')')+'</button>'+
+  (stAll?Object.keys(cat).map(c=>'<div class="sp"><h2>'+esc(c)+'</h2></div>'+cat[c].map(x=>'<div class="od2"><span><b>'+esc(x.n)+'</b><small>'+(+x.g?'Front '+esc(x.f||0)+', storage '+esc(x.g)+'. ':'')+(x.at?'Counted '+stDay(x.at):'No count date')+'</small></span><u>'+esc(x.t)+(+x.o>0?'<small style="color:var(--warn)">Low</small>':'')+'</u></div>').join('')).join(''):'');
+}
+function stEditHtml(L){
+ const cnt=stTab=='count',rows=stR[stTab],P=n=>L.find(x=>x.n==n);
+ const row=(r,i)=>{const x=r.p&&P(r.p),was=x&&(cnt?x[r.l]:x.t);
+  return'<div class="sw2'+(!r.p||r.amb?' q':'')+'" data-i="'+i+'"><div class="a"><div><b>'+(r.p?esc(r.p):'Not sure: \u201c'+esc(r.h)+'\u201d')+'</b><small>'+(r.p?(cnt?(was===''||was==null?'Not counted here before':'Last time '+esc(was)):'In stock at last count: '+esc(was)):'Pick the product, or remove it')+'</small></div><button type="button" class="x" data-a="rm" aria-label="Remove">\u00d7</button></div>'+
+  '<div class="c"><div class="stp"><button type="button" data-a="dn" aria-label="One less">\u2212</button><input data-q inputmode="decimal" autocomplete="off" maxlength="6" aria-label="How many" value="'+(isN(r.q)?r.q:'')+'"><button type="button" data-a="up" aria-label="One more">+</button></div>'+
+  (cnt?'<div class="sg" role="group" aria-label="Where"><button type="button" data-a="f" aria-pressed="'+(r.l=='f')+'" class="'+(r.l=='f'?'on':'')+'">Front</button><button type="button" data-a="g" aria-pressed="'+(r.l=='g')+'" class="'+(r.l=='g'?'on':'')+'">Storage</button></div>':'')+'</div>'+
+  (!r.p||r.amb?'<select data-pick aria-label="Which product">'+'<option value="">Pick the product</option>'+L.map(x=>'<option'+(x.n==r.p?' selected':'')+'>'+esc(x.n)+'</option>').join('')+'</select>'+(r.p?'<button type="button" class="lk" data-a="ok">Yes, that is right</button>':''):'')+'</div>'};
+ const have=new Set([...L.filter(x=>x.at&&lk(new Date(x.at))==nowKey).map(x=>x.n),...(cnt?rows.filter(r=>r.p&&isN(r.q)).map(r=>r.p):[])]),left=cnt?L.filter(x=>!have.has(x.n)):L,cat={};left.forEach(x=>(cat[x.c||'Other']=cat[x.c||'Other']||[]).push(x));
+ return(cnt?'<div class="st3 two" role="group" aria-label="Where you are counting">'+[['f','Front'],['g','Storage']].map(([k,l])=>'<button type="button" data-loc="'+k+'" aria-pressed="'+(stLoc==k)+'" class="'+(stLoc==k?'on':'')+'">'+l+'</button>').join('')+'</div>':'')+
+  '<div class="say"><textarea id="stsay" rows="2" aria-label="Say or type products and numbers" placeholder="'+(cnt?'Pepsi Max 10, Diet Coke 12':'7up 24, Lucozade Orange 12')+'">'+esc(stSay)+'</textarea><button type="button" id="stadd">Add</button></div><p class="sm">'+(cnt?'Say or type the product, then how many. Say \u201cstorage\u201d or \u201cfront\u201d to switch.':'What was bought, in single units. This goes in the restock log. The stock numbers change at the next count.')+'</p>'+
+  (rows.length?'<h2 class="hh">'+(cnt?'Counted':'Bought')+', not saved yet</h2>'+rows.map(row).join('')+'<button type="button" class="lk" id="stclr">Clear these</button>':'')+
+  (left.length?'<h2 class="hh">'+(cnt?'Still to count today ('+left.length+' of '+L.length+')':'Or tap a product')+'</h2>'+Object.keys(cat).map(c=>'<p class="sm" style="margin-top:14px">'+esc(c)+'</p><div class="tm8">'+cat[c].map(x=>'<button type="button" data-put="'+esc(x.n)+'">'+esc(x.n)+'</button>').join('')+'</div>').join(''):'<p class="sub">Everything has been counted today.</p>');
+}
+const stGood=()=>stR[stTab].filter(r=>r.p&&isN(r.q)&&(stTab=='count'||r.q>0));
+const micSvg=on=>'<svg viewBox="0 0 24 24" width="26" height="26" fill="'+(on?'currentColor':'none')+'" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">'+(on?'<rect x="6.5" y="6.5" width="11" height="11" rx="1"/>':'<rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 11.5a7 7 0 0 0 14 0M12 18.5V22"/>')+'</svg>';
+const stBtn=n=>n?'Save '+n+(n==1?' product':' products'):'Nothing to save yet';
+function stScreen(quiet){
+ const el=document.activeElement;if(quiet===true&&el&&/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))return; // never redraw under someone's typing
+ const L=stItems(),wait=stOut().filter(q=>q.me==me).length,y=scrollY,warn=t=>'<div class="att warn" role="alert"><i></i><span>'+t+'</span></div>',n=L?stOrder(L).length:0,ed=L&&stTab!='order';
+ if(!put(subTop('Coffee bar','Stock.')+(STL.mode=='stock-test'?warn('<b>Test.</b> Saves go to the test copy, not the real stock sheet.'):'')+(stMsg?warn(esc(stMsg)):'')+
+  (stStale?warn(wait?'No connection. '+wait+(wait==1?' save is':' saves are')+' kept on this phone and will send by '+(wait==1?'itself.':'themselves.'):'Could not reach the sheet. This is what this phone last saw.'):wait?'<p class="sm cn" role="status">Saving\u2026</p>':stSaid?'<div class="att" role="status"><i></i><span>'+esc(stSaid)+'</span></div>':'')+
+  '<div class="st3" role="group" aria-label="Stock pages">'+[['order','To order'+(n?' ('+n+')':'')],['count','Count'],['stockin','Restock']].map(([k,l])=>'<button type="button" data-st="'+k+'" aria-pressed="'+(stTab==k)+'" class="'+(stTab==k?'on':'')+'">'+l+'</button>').join('')+'</div>'+
+  (!L?'<p class="empty">'+(stStale?'Connect to the internet to load the stock list.':'Loading\u2026')+'</p>':ed?stEditHtml(L)+'<div class="sbx"></div><div class="sbar"><div><button type="button" class="mic'+(stOn?' live2':'')+'" id="stmic" aria-label="'+(stOn?'Stop listening':'Speak')+'">'+micSvg(stOn)+'</button><button type="button" class="go" id="stsv"'+(stGood().length?'':' disabled')+'>'+stBtn(new Set(stGood().map(r=>r.p)).size)+'</button></div></div>':stOrderHtml(L)),quiet))return;
+ scrollTo(0,y);
+ const go=()=>{stSaid='';blurAll();render(true)},on=(s,f)=>app.querySelectorAll(s).forEach(b=>b.onclick=()=>f(b));
+ $('#sbk').onclick=subBack;
+ on('[data-st]',b=>{stStop();stTab=b.dataset.st;stSay='';stMsg='';go();scrollTo(0,0)});
+ on('[data-tick]',b=>{const k=b.dataset.tick;if(stTick[k])delete stTick[k];else stTick[k]=1;keepLS(STX,stTick);go()});
+ on('[data-copy]',async b=>{const s=b.dataset.copy,t=s+'\n'+stOrder(L).filter(x=>(x.s||'No supplier set')==s).map(x=>x.o+' x '+x.ou+' - '+x.n).join('\n');let ok=1;try{await navigator.clipboard.writeText(t)}catch(e){ok=0}b.textContent=ok?'Copied':'Could not copy'});
+ on('#stut',()=>{stTick={};keepLS(STX,stTick);go()});on('#stal',()=>{stAll=!stAll;go()});
+ if(!ed)return;
+ on('[data-loc]',b=>{stLoc=b.dataset.loc;if(stDict)stDict.loc=stLoc=='g'?'storage':'front';go()});
+ on('[data-put]',b=>{const p=b.dataset.put,l=stTab=='count'?stLoc:'f';stR[stTab]=stR[stTab].filter(r=>!(r.p==p&&r.l==l));stR[stTab].push({p,h:p,q:null,l});stKeep();go();const i=[...app.querySelectorAll('[data-q]')].pop();i.scrollIntoView({block:'center'});i.focus()});
+ $('#stsay').oninput=e=>{stSay=e.target.value};
+ on('#stadd',()=>{const t=stSay;if(!t.trim())return;stSay='';const k=stHear(t);if(!k){stSay=t;stMsg='No product and number found in that. Try \u201cPepsi Max 10\u201d.'}else stMsg='';go()});
+ on('#stclr',()=>{if(stR[stTab].length>3&&!confirm('Clear all '+stR[stTab].length+'?'))return;stR[stTab]=[];stKeep();go()});
+ on('#stmic',stMic);on('#stsv',stSave);
+ app.querySelectorAll('.sw2').forEach(d=>{const r=stR[stTab][+d.dataset.i];
+  d.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const a=b.dataset.a;
+   if(a=='rm')stR[stTab]=stR[stTab].filter(x=>x!=r);else if(a=='ok')r.amb=0;else if(a=='f'||a=='g')r.l=a;else r.q=Math.max(0,Math.round(((isN(r.q)?r.q:0)+(a=='up'?1:-1))*100)/100);
+   stKeep();go()});
+  d.querySelector('[data-q]').oninput=e=>{const v=e.target.value.trim().replace(',','.');r.q=/^\d+(\.\d+)?$|^\.\d+$/.test(v)?+v:null;stKeep();const n=new Set(stGood().map(r=>r.p)).size,b=$('#stsv');b.disabled=!n;b.textContent=stBtn(n)};
+  const s=d.querySelector('[data-pick]');if(s)s.onchange=()=>{r.p=s.value||null;r.amb=0;stKeep();go()}});
+}
+function stHear(t,st){ // words into rows; the same product said twice in the same place keeps the later number
+ const L=stItems()||[],got=FFParser.parse(t,L.map(x=>x.n),{location:stLoc=='g'?'storage':'front',state:st}),k=stTab;
+ for(const g of got){const l=k=='count'&&g.location=='storage'?'g':'f';stR[k]=stR[k].filter(r=>!(g.product&&r.p==g.product&&r.l==l));stR[k].push({p:g.product,h:g.heard,q:g.qty,l,amb:g.ambiguous?1:0})}
+ if(st&&k=='count')stLoc=st.loc=='storage'?'g':'f';
+ stKeep();return got.length;
+}
+function stSave(){
+ stStop();const good=stGood(),k=stTab;if(!good.length)return;const by={};
+ good.forEach(r=>{if(k=='count')(by[r.p]=by[r.p]||{p:r.p})[r.l]=r.q;else if(by[r.p])by[r.p].q+=r.q;else by[r.p]={p:r.p,q:r.q}});
+ const q={uid:Date.now().toString(36)+Math.random().toString(36).slice(2,8),me,op:k=='count'?'stockcount':'stockin',at:new Date().toISOString(),items:Object.values(by)};
+ if(!keepLS(STQ,[...stOut(),q])){stMsg='This phone is out of space, so that was not saved.';return render(true)}
+ stR[k]=stR[k].filter(r=>!good.includes(r));stKeep();stSay='';stMsg='';stSaid='';blurAll();
+ (stBusy||Promise.resolve()).then(stSync);render(true);scrollTo(0,0);
+}
+// speaking: phones stop listening after a quiet moment, so start again until the person taps stop
+let stOn=false,stRec=null,stDict=null;
+function stStop(){stOn=false;try{if(stRec)stRec.stop()}catch(e){}}
+function stListen(){
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition,rec=stRec=new SR();let said='';rec.lang='en-GB';rec.continuous=true;rec.interimResults=true;
+ rec.onresult=e=>{let part='',n=0;for(let i=e.resultIndex;i<e.results.length;i++){const t=e.results[i][0].transcript;if(e.results[i].isFinal){said+=' '+t;if(stDict)n+=stHear(t,stDict)}else part+=t}
+  stSay=(said+' '+part).trim();const b=$('#stsay');if(n){blurAll();render(true)}else if(b)b.value=stSay};
+ rec.onerror=e=>{if(/not-allowed/.test(e.error)){stOn=false;stMsg='The microphone is blocked. Allow it in your phone\u2019s settings, or use the microphone on your keyboard.'}else if(e.error=='audio-capture'||e.error=='language-not-supported'){stOn=false;stMsg='Speaking does not work here. Tap the box and use the microphone on your keyboard.'}};
+ rec.onend=()=>{if(rec!=stRec)return;if(stOn)setTimeout(()=>{if(stOn)try{stListen()}catch(e){stOn=false;render(true)}},250);else{stDict=null;stSay='';if(page=='stock')render(true)}};
+ rec.start();
+}
+function stMic(){
+ if(stOn){stStop();return render(true)}
+ stMsg='';if(!(window.SpeechRecognition||window.webkitSpeechRecognition)){stMsg='Speaking does not work in this browser. Tap the box and use the microphone on your keyboard.';render(true);return scrollTo(0,0)}
+ stOn=true;stSay='';stDict={loc:stLoc=='g'?'storage':'front',phrase:[]};try{stListen()}catch(e){stOn=false}blurAll();render(true);
+}
 
 function render(quiet){
  app.className=quiet===true?'quiet':'';
  if(!R||!person(me))return codeScreen(quiet);
  tick();
  if(page=='checks'&&HC)return hcScreen(quiet);
+ if(page=='stock'&&STL)return stScreen(quiet);
+ if(page=='who'&&person(me).mgr)return whoScreen(quiet);
+ if(page=='stock'||page=='who')page='home';
  const p=person(me),h=NOW.getHours(),g=h<12?'Good morning':h<18?'Good afternoon':'Good evening';
  const days=Object.keys(R.shifts).sort(),first=days[0]||nowKey,last=days[days.length-1]||nowKey;
  if(sel<first)sel=first;if(sel>last)sel=last;
@@ -634,7 +918,7 @@ function render(quiet){
  const ids=[...new Set(all.map(s=>s.id))].sort((a,b)=>(meFirst?(a==me?-1:b==me?1:0):0)||(Math.min(...all.filter(s=>s.id==a).map(s=>m(s.a)))-Math.min(...all.filter(s=>s.id==b).map(s=>m(s.a)))));
  const tms=id=>all.filter(s=>s.id==id).sort((a,b)=>m(a.a)-m(b.a)).map(s=>s.t=='k'?'Lock up '+f12(s.a):f12(s.a)+'–'+f12(s.b)+(s.t=='r'?' Run Club':'')).join('  ·  ');
  const nowLine=k==nowKey&&nowMin>=A&&nowMin<=B?'<div class="now" style="left:'+pc(nowMin)+'%"></div>':'';
- return ids.map(id=>'<div class="row '+(id==me?'mine':'')+'"><div class="rh"><span class="nm">'+(id==me?'You':esc(nm(id)))+wa(id)+'</span><span class="tm">'+tms(id)+'</span></div><div class="track">'+all.filter(s=>s.id==id).map(s=>(s.t=='k'?'<div class="key" style="left:'+pc(m(s.a))+'%"></div>':'<div class="bar '+(s.t=='r'?'r':'')+'" style="left:'+pc(m(s.a))+'%;width:'+(pc(m(s.b))-pc(m(s.a)))+'%"></div>')).join('')+nowLine+'</div></div>').join('');
+ return ids.map(id=>'<div class="row '+(id==me?'mine':'')+'"><div class="rh"><span class="nm">'+pn(id,id==me?'You':nm(id))+wa(id)+'</span><span class="tm">'+tms(id)+'</span></div><div class="track">'+all.filter(s=>s.id==id).map(s=>(s.t=='k'?'<div class="key" style="left:'+pc(m(s.a))+'%"></div>':'<div class="bar '+(s.t=='r'?'r':'')+'" style="left:'+pc(m(s.a))+'%;width:'+(pc(m(s.b))-pc(m(s.a)))+'%"></div>')).join('')+nowLine+'</div></div>').join('');
  };
  const rows=rowsFor(all,sel,!p.mgr);
  const gapRow=gp.length?'<div class="row"><div class="rh"><span class="nm" style="color:var(--warn)">Gap</span><span class="tm">'+gp.map(x=>t12(x[0])+'–'+t12(x[1])).join('  ·  ')+'</span></div><div class="track">'+gp.map(x=>'<div class="bar gap" style="left:'+pc(x[0])+'%;width:'+(pc(x[1])-pc(x[0]))+'%"></div>').join('')+'</div></div>':'';
@@ -643,7 +927,7 @@ function render(quiet){
  const tdAll=R.shifts[nowKey]||[];
  const tdRota='<div class="day tdr rise d3"><h3>Today\u2019s FOH rota</h3><p class="tds">'+dow(nowKey)+' '+dd(nowKey)+' '+mon(nowKey)+(hr(nowKey)?' \u00b7 open '+rng(hr(nowKey)):'')+'</p>'+(tdAll.length&&hr(nowKey)!==null?axis+rowsFor(tdAll,nowKey,false)+legend(nowKey):'<div class="empty">'+(hr(nowKey)===null?'The gym is closed today.':'Nothing rostered for today yet.')+'</div>')+'</div>';
  const dayHtml='<div class="day rise d4"><h3>'+dow(sel)+' '+dd(sel)+' '+mon(sel)+'</h3>'+(all.length&&hh?
-  '<div class="facts"><div><small>Gym hours</small><b>'+rng(hh)+'</b></div><div><small>On shift</small><b>'+new Set(foh.map(s=>s.id)).size+' '+(new Set(foh.map(s=>s.id)).size==1?'person':'people')+'</b></div>'+(f0?'<div><small>First in</small><b>'+esc(nm(f0.id))+' · '+f12(f0.a)+'</b></div>':'')+(closer?'<div><small>Closing</small><b>'+esc(nm(closer.id))+' · '+f12(closer.b)+'</b></div>':'')+(lock?'<div><small>Lock up</small><b>'+esc(nm(lock.id))+' · '+f12(lock.a)+'</b></div>':'')+'</div>'+
+  '<div class="facts"><div><small>Gym hours</small><b>'+rng(hh)+'</b></div><div><small>On shift</small><b>'+new Set(foh.map(s=>s.id)).size+' '+(new Set(foh.map(s=>s.id)).size==1?'person':'people')+'</b></div>'+(f0?'<div><small>First in</small><b>'+pn(f0.id,nm(f0.id))+' · '+f12(f0.a)+'</b></div>':'')+(closer?'<div><small>Closing</small><b>'+pn(closer.id,nm(closer.id))+' · '+f12(closer.b)+'</b></div>':'')+(lock?'<div><small>Lock up</small><b>'+pn(lock.id,nm(lock.id))+' · '+f12(lock.a)+'</b></div>':'')+'</div>'+
   axis+rows+gapRow+legend(sel)+
   (showCover?'<div class="cover">'+(gp.length?'Cover gaps: '+gp.map(x=>t12(x[0])+' to '+t12(x[1])).join(', '):'Front desk is covered for the whole day.')+'</div>':'')
   :'<div class="empty">'+(hh===null?'The gym is closed on this day.'+(sel=='2026-12-25'?'<br>Merry Christmas.':''):'Nothing rostered for this day yet.')+'</div>')+'</div>';
@@ -651,10 +935,10 @@ function render(quiet){
  const hol=holKeys.map(k=>{const x=HOL[k];return'<div class="hrow '+(x?'':'closed')+' '+(k==nowKey?'tdy':'')+'"><span class="hd">'+dd(k)+' '+mon(k).slice(0,3)+'</span><span class="hw">'+dow(k)+'</span><span class="ht">'+(x?rng(x):'Closed')+'</span></div>'}).join('');
 
  const myName=p.n.split(' ')[0].toLowerCase();
- const title=s=>esc(s.toLowerCase().replace(/\b[a-z]/g,c=>c.toUpperCase()).replace(' Int/adv',' Int/Adv'));
+ const title=s=>esc(clsName(s));
  const clsFor=k=>{
   const cs=((R.classes&&R.classes[k])||[]).filter(c=>!so||c.d=='studio');
-  const crow=c=>'<div class="cr '+(k==nowKey&&m(c.b)<=nowMin?'done':p.mgr&&k==nowKey&&m(c.a)<=nowMin?'on':'')+'"><span class="ct">'+f12(c.a)+'</span><span class="cn">'+title(c.n)+'</span><span class="cw '+((c.by||'').toLowerCase()==myName?'me':'')+'">'+esc(c.by||'')+'</span></div>';
+  const crow=c=>'<div class="cr '+(k==nowKey&&m(c.b)<=nowMin?'done':p.mgr&&k==nowKey&&m(c.a)<=nowMin?'on':'')+'"><span class="ct">'+f12(c.a)+'</span><span class="cn">'+title(c.n)+'</span><span class="cw '+((c.by||'').toLowerCase()==myName?'me':'')+'">'+(c.by?pn(whoOf(c.by),c.by):'')+'</span></div>';
   const dept=(d,l)=>{const x=cs.filter(c=>c.d==d);return x.length?(l?'<h5>'+l+'</h5>':'')+x.map(crow).join(''):''};
   return'<div class="cls rise d4"><h2>'+(so?'Studio classes':k==nowKey?'Classes today':'Classes')+' <span style="font-weight:400;opacity:.7">('+dow(k).slice(0,3)+' '+k.slice(8)+'/'+k.slice(5,7)+'/'+k.slice(2,4)+')</span></h2>'+(cs.length?dept('studio',so?'':'Studio')+dept('pilates','Pilates'):'<p class="cnone">'+(hr(k)===null?'The gym is closed on this day.':'No classes on this day.')+'</p>')+'</div>';
  };
@@ -662,7 +946,7 @@ function render(quiet){
  const times='<div class="times rise d5"><div class="th"><h2>Opening times</h2><span class="st '+(gs.open?'on':'')+'"><i></i>'+gs.txt+'</span></div><div class="hrow"><span class="hw2">Monday – Thursday</span><span class="ht">5:30am – 10pm</span></div><div class="hrow"><span class="hw2">Friday</span><span class="ht">5:30am – 8pm</span></div><div class="hrow"><span class="hw2">Saturday – Sunday</span><span class="ht">7:30am – 8pm</span></div>'+(holLive?'<h2 class="hh">Holiday opening times</h2><p class="hs">Thursday 24 December – Sunday 3 January</p>'+hol+'<p class="wish">Wishing all our members<br>a happy Christmas and a healthy New Year</p>':'')+'</div>';
  const wkTitle=dd(wd[0])+' '+(mon(wd[0])==mon(wd[6])?'':mon(wd[0]).slice(0,3)+' ')+'– '+dd(wd[6])+' '+mon(wd[6]);
  const mgr=p.mgr?mgrCard(wd):'';
- if(!put('<div class="top rise">'+rfBtn+logoImg+'</div><div class="rule rise d1"></div><p class="eyebrow rise d1">'+g+'</p><h1 class="rise d2">'+esc(p.n)+'.</h1>'+banner+(cv?'':hero)+hcCard(p)+(p.mgr?todayCard()+tdRota+clsFor(nowKey)+'<p class="od rise d4">Tap a day to see who is working and the classes</p>':onNowCard())+
+ if(!put('<div class="top rise">'+rfBtn+logoImg+'</div><div class="rule rise d1"></div><p class="eyebrow rise d1">'+g+'</p><h1 class="rise d2">'+esc(p.n)+'.</h1>'+banner+(cv?'':hero)+hcCard(p)+stCard()+(p.mgr?todayCard()+tdRota+clsFor(nowKey)+'<p class="od rise d4">Tap a day to see who is working and the classes</p>':onNowCard())+
   '<div class="wk rise d3"><h2>'+wkTitle+'</h2><div class="nav"><button id="pv" '+(prevOK?'':'disabled')+' aria-label="Previous week">‹</button><button id="nx" '+(nextOK?'':'disabled')+' aria-label="Next week">›</button></div></div><div class="strip rise d3">'+chips+'</div>'+(p.mgr&&sel==nowKey?'':(so?'':dayHtml)+clsFor(sel))+
   (cv?'':'<div class="stats rise d4"><div class="stat"><b>'+(hrs%1?hrs.toFixed(2).replace(/0$/,''):hrs)+'</b><span>Hours this week</span></div><div class="stat"><b>'+nsh+'</b><span>Shifts this week</span></div></div>')+times+mgr+'<p class="so"><button id="sw">Sign out on this phone</button></p>'+footer(),quiet))return;
  bindRf();
@@ -671,13 +955,15 @@ function render(quiet){
  $('#pv').onclick=()=>{sel=keyOf(new Date(+dayOf(wd[0])-7*864e5));render(true)};
  $('#nx').onclick=()=>{sel=keyOf(new Date(+dayOf(wd[0])+7*864e5));render(true)};
  const hg=$('#hcgo');if(hg)hg.onclick=hcOpen;
+ const sg=$('#stgo');if(sg)sg.onclick=()=>subOpen('stock');
+ whoBind();
  const ak=$('#ack');if(ak)ak.onclick=ackChanges;
 }
 
 // ---- data: show the saved copy instantly, then refresh from the latest rota ----
 let lastKey=nowKey;
-function refresh(){if(document.activeElement&&/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName))return;tick();if(nowKey!=lastKey){lastKey=nowKey;sel=nowKey;hcFrom();hcSync().then(psCheck)}if(R||!stored('ff_key'))render(true);if(Date.now()-lastSync>240000){update();hcSync()}}
-start().then(async()=>{if(location.hash=='#checks'){try{history.replaceState(null,'',location.pathname)}catch(e){}if(HC)hcOpen()}await hcSync();await psCheck();if(page=='checks')refresh()});
+function refresh(){if(document.activeElement&&/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName))return;tick();if(nowKey!=lastKey){lastKey=nowKey;sel=nowKey;hcFrom();hcSync().then(psCheck)}if(R||!stored('ff_key'))render(true);if(Date.now()-lastSync>240000){update();hcSync();stSync()}}
+start().then(async()=>{stSync();if(location.hash=='#checks'){try{history.replaceState(null,'',location.pathname)}catch(e){}if(HC)hcOpen()}await hcSync();await psCheck();if(page=='checks')refresh()});
 if('serviceWorker'in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.checks&&HC&&R&&page!='checks')hcOpen();else if(HC)hcSync()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(Date.now()-lastSync>20000)lastSync=0;refresh()}});
 setInterval(()=>{if(!document.hidden)refresh()},60000);

@@ -72,3 +72,4 @@ in parallel, and the workflow caches its Python packages. A run takes a few seco
 - An update that finds nothing new publishes nothing. `python scripts/build_rota.py --force` publishes anyway.
 - If an update fails, a GitHub issue opens and closes itself once an update works. Two updates at once are safe: the second starts again from the newest version.
 - Run logs are public, so scripts must never print staff names or shifts.
+- Coffee bar stock: `stock()` in `haccp.gs` reads and saves the stock sheet, for whoever has a stock pass. Add `"stock": {"mode": "test" or "live", "ids": [...]}` to the same private file and run `python scripts/staff_access.py stock <file>`. Moving from test to live needs only that, not a new script version.
