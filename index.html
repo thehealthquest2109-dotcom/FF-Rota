@@ -103,6 +103,7 @@ h1{font-family:'Cormorant Garamond',serif;font-weight:400;font-size:50px;line-he
 .cr .cw{font-size:14px;font-weight:500;color:var(--soft)}
 .cr.done{opacity:.6}
 .cr .cw.me{color:var(--ink);font-weight:700}
+.bh{font-size:13px;line-height:1.5;margin:12px 0 16px;padding:10px 14px;border-radius:12px;background:rgba(160,120,60,.13);color:var(--ink)}.bh b{font-weight:600}.bh span{display:block;color:var(--soft)}.nb{margin-top:12px}
 .cnone{font-size:13px;color:var(--mute);padding:10px 0}
 .row{margin-top:14px}
 .rh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:6px}
@@ -337,7 +338,10 @@ const dur=s=>(m(s.b)-m(s.a))/60;
 const hm=x=>x>=60?Math.floor(x/60)+'h'+(x%60?' '+x%60+'m':''):x+'m';
 
 // Gym opening hours. Regular week plus holiday hours. null = closed.
-const HOL={'2026-12-24':['07:30','14:00'],'2026-12-25':null,'2026-12-26':['08:00','14:00'],'2026-12-27':['08:00','14:00'],'2026-12-28':['08:00','14:00'],'2026-12-29':['05:30','22:00'],'2026-12-30':['05:30','22:00'],'2026-12-31':['05:30','16:00'],'2027-01-01':['08:00','14:00'],'2027-01-02':['07:30','20:00'],'2027-01-03':['07:30','20:00']};
+const HOL={'2026-12-24':['07:30','14:00'],'2026-12-25':null,'2026-12-26':['08:00','14:00'],'2026-12-27':['08:00','14:00'],'2026-12-28':['08:00','14:00'],'2026-12-29':['05:30','22:00'],'2026-12-30':['05:30','22:00'],'2026-12-31':['05:30','16:00'],'2027-01-01':['08:00','14:00'],'2027-01-02':['07:30','20:00'],'2027-01-03':['07:30','20:00'],'2027-03-26':['08:00','14:00'],'2027-03-28':['08:00','14:00'],'2027-03-29':['08:00','14:00'],'2027-05-03':['08:00','14:00'],'2027-05-31':['08:00','14:00'],'2027-08-30':['08:00','14:00'],'2027-12-27':['08:00','14:00'],'2027-12-28':['08:00','14:00']};
+// Every bank holiday is 8am to 2pm. A new one goes in both lists: hours above (scripts/ reads that line), name here.
+const BH={'2026-12-28':'Bank holiday','2027-01-01':'New Year\u2019s Day','2027-03-26':'Good Friday','2027-03-28':'Easter Sunday','2027-03-29':'Easter Monday','2027-05-03':'Early May','2027-05-31':'Spring','2027-08-30':'Summer','2027-12-27':'Christmas','2027-12-28':'Boxing Day'};
+const bhNote=k=>BH[k]?'<p class="bh"><b>Bank holiday</b>'+(BH[k]=='Bank holiday'?'':' \u00b7 '+BH[k])+'<span>Open '+rng(HOL[k])+'</span></p>':'';
 const hr=k=>{if(k in HOL)return HOL[k];const w=dayOf(k).getUTCDay();return(w>=1&&w<=4)?['05:30','22:00']:w==5?['05:30','20:00']:['07:30','20:00']};
 const rng=h=>h?f12(h[0])+' – '+f12(h[1]):'Closed';
 
@@ -761,7 +765,7 @@ const clsName=s=>s.toLowerCase().replace(/\b[a-z]/g,c=>c.toUpperCase()).replace(
 function whoScreen(quiet){
  const q=person(whoId),n=q?q.n:whoId.slice(5),D=whoDays(whoId),all=D.flatMap(d=>d.items),h=all.reduce((a,x)=>a+x.h,0),c=all.filter(x=>x.c).length;
  const sum=[h?hm(Math.round(h*60))+' on shift':'',c?c+(c==1?' class':' classes'):''].filter(Boolean).join(' and ')||'Nothing on the rota';
- const lab=k=>dow(k)+'<small>'+(k==nowKey?'Today, ':dayWord(k)=='Tomorrow'?'Tomorrow, ':'')+dd(k)+' '+mon(k).slice(0,3)+'</small>',w=wa(whoId,1),y=scrollY;
+ const lab=k=>dow(k)+'<small>'+(k==nowKey?'Today, ':dayWord(k)=='Tomorrow'?'Tomorrow, ':'')+dd(k)+' '+mon(k).slice(0,3)+(BH[k]?'<br>Bank holiday':'')+'</small>',w=wa(whoId,1),y=scrollY;
  if(!put(subTop('Next 7 days',esc(n)+'.')+'<p class="sub">'+(q&&q.at?esc(q.at)+'. ':'')+sum+'.</p>'+(w?'<p class="pwa">'+w+'</p>':'')+
   '<div class="wks">'+D.map(d=>'<div class="dy'+(d.items.length?'':' off')+'"><div class="dl">'+lab(d.k)+'</div><ul>'+(d.items.length?d.items.map(x=>'<li>'+x.t+(x.l?'<small>'+esc(x.l)+'</small>':'')+'</li>').join(''):'<li>'+d.none+'</li>')+'</ul></div>').join('')+'</div>',quiet))return;
  scrollTo(0,y);$('#sbk').onclick=subBack;
@@ -906,7 +910,7 @@ function render(quiet){
  if(ns){const s=ns.s;hero='<div class="hero rise d2"><span class="tag">'+(ns.live?'<i class="live"></i>On shift now':'Your next shift')+'</span><div class="big">'+(s.t=='k'?'Lock up · '+f12(s.a):f12(s.a)+' – '+f12(s.b))+'</div><p>'+(ns.live?'Today':dayWord(ns.k))+', '+dow(ns.k).slice(0,3)+' '+dd(ns.k)+' '+mon(ns.k).slice(0,3)+(s.t=='r'?' · Run Club':'')+'</p><div class="when">'+rel(ns)+(s.t=='k'?'':' · '+hm(Math.round(dur(s)*60)))+'</div>'+(ns.live?'':'<a class="cal" target="_blank" rel="noopener" href="'+gcal(ns.k,s)+'">Add to calendar</a>')+'</div>'}
  else hero='<div class="hero rise d2"><span class="tag">Your next shift</span><div class="big">Nothing yet</div><p>No upcoming shifts on the rota.</p></div>';
  const cv=!!p.view,so=p.view=='classes',teach=k=>((R.classes||{})[k]||[]).some(c=>(!so||c.d=='studio')&&(c.by||'').toLowerCase()==p.n.toLowerCase());
- const chips=wd.map((k,i)=>{const w=cv?teach(k):mine(k).some(s=>s.t!='c');return'<button class="chip '+(w?'work':'')+' '+(k==sel?'sel':'')+' '+(k==nowKey?'today':'')+'" data-k="'+k+'" aria-pressed="'+(k==sel)+'" aria-label="'+dow(k)+' '+dd(k)+' '+mon(k)+(w?(cv?', you are teaching':', you are working'):'')+(k==nowKey?', today':'')+'"><span>'+'MTWTFSS'[i]+'</span><b>'+dd(k)+'</b><i></i></button>'}).join('');
+ const chips=wd.map((k,i)=>{const w=cv?teach(k):mine(k).some(s=>s.t!='c');return'<button class="chip '+(w?'work':'')+' '+(k==sel?'sel':'')+' '+(k==nowKey?'today':'')+'" data-k="'+k+'" aria-pressed="'+(k==sel)+'" aria-label="'+dow(k)+' '+dd(k)+' '+mon(k)+(BH[k]?', bank holiday':'')+(w?(cv?', you are teaching':', you are working'):'')+(k==nowKey?', today':'')+'"><span>'+'MTWTFSS'[i]+'</span><b>'+dd(k)+'</b><i></i></button>'}).join('');
  const all=R.shifts[sel]||[],foh=all.filter(s=>s.t=='f').sort((a,b)=>m(a.a)-m(b.a));
  const hh=hr(sel),cl=hh?hh[1]:'20:00',f0=foh[0];
  const closer=foh.filter(s=>m(s.b)>=m(cl)-1).sort((a,b)=>m(b.a)-m(a.a))[0]||foh.slice().sort((a,b)=>m(b.b)-m(a.b))[0];
@@ -925,13 +929,13 @@ function render(quiet){
  const axis='<div class="axis">'+[[6,'6am'],[9,'9am'],[12,'12pm'],[15,'3pm'],[18,'6pm'],[21,'9pm']].map(x=>'<span style="left:'+pc(x[0]*60)+'%">'+x[1]+'</span>').join('')+'</div>';
  const legend=k=>'<div class="legend">'+(cv?'':'<span><i style="background:var(--ink)"></i>You</span>')+'<span><i style="background:#cdc3b3"></i>Team</span>'+(k==nowKey?'<span><i style="background:var(--ok)"></i>Now</span>':'')+'</div>';
  const tdAll=R.shifts[nowKey]||[];
- const tdRota='<div class="day tdr rise d3"><h3>Today\u2019s FOH rota</h3><p class="tds">'+dow(nowKey)+' '+dd(nowKey)+' '+mon(nowKey)+(hr(nowKey)?' \u00b7 open '+rng(hr(nowKey)):'')+'</p>'+(tdAll.length&&hr(nowKey)!==null?axis+rowsFor(tdAll,nowKey,false)+legend(nowKey):'<div class="empty">'+(hr(nowKey)===null?'The gym is closed today.':'Nothing rostered for today yet.')+'</div>')+'</div>';
- const dayHtml='<div class="day rise d4"><h3>'+dow(sel)+' '+dd(sel)+' '+mon(sel)+'</h3>'+(all.length&&hh?
+ const tdRota='<div class="day tdr rise d3"><h3>Today\u2019s FOH rota</h3><p class="tds">'+dow(nowKey)+' '+dd(nowKey)+' '+mon(nowKey)+(hr(nowKey)?' \u00b7 open '+rng(hr(nowKey)):'')+'</p>'+bhNote(nowKey)+(tdAll.length&&hr(nowKey)!==null?axis+rowsFor(tdAll,nowKey,false)+legend(nowKey):'<div class="empty">'+(hr(nowKey)===null?'The gym is closed today.':'Nothing rostered for today yet.')+'</div>')+'</div>';
+ const dayHtml='<div class="day rise d4"><h3>'+dow(sel)+' '+dd(sel)+' '+mon(sel)+'</h3>'+bhNote(sel)+(all.length&&hh?
   '<div class="facts"><div><small>Gym hours</small><b>'+rng(hh)+'</b></div><div><small>On shift</small><b>'+new Set(foh.map(s=>s.id)).size+' '+(new Set(foh.map(s=>s.id)).size==1?'person':'people')+'</b></div>'+(f0?'<div><small>First in</small><b>'+pn(f0.id,nm(f0.id))+' · '+f12(f0.a)+'</b></div>':'')+(closer?'<div><small>Closing</small><b>'+pn(closer.id,nm(closer.id))+' · '+f12(closer.b)+'</b></div>':'')+(lock?'<div><small>Lock up</small><b>'+pn(lock.id,nm(lock.id))+' · '+f12(lock.a)+'</b></div>':'')+'</div>'+
   axis+rows+gapRow+legend(sel)+
   (showCover?'<div class="cover">'+(gp.length?'Cover gaps: '+gp.map(x=>t12(x[0])+' to '+t12(x[1])).join(', '):'Front desk is covered for the whole day.')+'</div>':'')
   :'<div class="empty">'+(hh===null?'The gym is closed on this day.'+(sel=='2026-12-25'?'<br>Merry Christmas.':''):'Nothing rostered for this day yet.')+'</div>')+'</div>';
- const holKeys=Object.keys(HOL).sort(),holLive=nowKey<=holKeys[holKeys.length-1];
+ const holKeys=Object.keys(HOL).filter(k=>k<'2027-01-04').sort(),holLive=nowKey<=holKeys[holKeys.length-1];
  const hol=holKeys.map(k=>{const x=HOL[k];return'<div class="hrow '+(x?'':'closed')+' '+(k==nowKey?'tdy':'')+'"><span class="hd">'+dd(k)+' '+mon(k).slice(0,3)+'</span><span class="hw">'+dow(k)+'</span><span class="ht">'+(x?rng(x):'Closed')+'</span></div>'}).join('');
 
  const myName=p.n.split(' ')[0].toLowerCase();
@@ -940,10 +944,11 @@ function render(quiet){
   const cs=((R.classes&&R.classes[k])||[]).filter(c=>!so||c.d=='studio');
   const crow=c=>'<div class="cr '+(k==nowKey&&m(c.b)<=nowMin?'done':p.mgr&&k==nowKey&&m(c.a)<=nowMin?'on':'')+'"><span class="ct">'+f12(c.a)+'</span><span class="cn">'+title(c.n)+'</span><span class="cw '+((c.by||'').toLowerCase()==myName?'me':'')+'">'+(c.by?pn(whoOf(c.by),c.by):'')+'</span></div>';
   const dept=(d,l)=>{const x=cs.filter(c=>c.d==d);return x.length?(l?'<h5>'+l+'</h5>':'')+x.map(crow).join(''):''};
-  return'<div class="cls rise d4"><h2>'+(so?'Studio classes':k==nowKey?'Classes today':'Classes')+' <span style="font-weight:400;opacity:.7">('+dow(k).slice(0,3)+' '+k.slice(8)+'/'+k.slice(5,7)+'/'+k.slice(2,4)+')</span></h2>'+(cs.length?dept('studio',so?'':'Studio')+dept('pilates','Pilates'):'<p class="cnone">'+(hr(k)===null?'The gym is closed on this day.':'No classes on this day.')+'</p>')+'</div>';
+  return'<div class="cls rise d4"><h2>'+(so?'Studio classes':k==nowKey?'Classes today':'Classes')+' <span style="font-weight:400;opacity:.7">('+dow(k).slice(0,3)+' '+k.slice(8)+'/'+k.slice(5,7)+'/'+k.slice(2,4)+')</span></h2>'+(so?bhNote(k):'')+(cs.length?dept('studio',so?'':'Studio')+dept('pilates','Pilates'):'<p class="cnone">'+(hr(k)===null?'The gym is closed on this day.':'No classes on this day.')+'</p>')+'</div>';
  };
  const gs=gymStatus();
- const times='<div class="times rise d5"><div class="th"><h2>Opening times</h2><span class="st '+(gs.open?'on':'')+'"><i></i>'+gs.txt+'</span></div><div class="hrow"><span class="hw2">Monday – Thursday</span><span class="ht">5:30am – 10pm</span></div><div class="hrow"><span class="hw2">Friday</span><span class="ht">5:30am – 8pm</span></div><div class="hrow"><span class="hw2">Saturday – Sunday</span><span class="ht">7:30am – 8pm</span></div>'+(holLive?'<h2 class="hh">Holiday opening times</h2><p class="hs">Thursday 24 December – Sunday 3 January</p>'+hol+'<p class="wish">Wishing all our members<br>a happy Christmas and a healthy New Year</p>':'')+'</div>';
+ const nb=Object.keys(BH).sort().find(k=>k>=nowKey);
+ const times='<div class="times rise d5"><div class="th"><h2>Opening times</h2><span class="st '+(gs.open?'on':'')+'"><i></i>'+gs.txt+'</span></div><div class="hrow"><span class="hw2">Monday – Thursday</span><span class="ht">5:30am – 10pm</span></div><div class="hrow"><span class="hw2">Friday</span><span class="ht">5:30am – 8pm</span></div><div class="hrow"><span class="hw2">Saturday – Sunday</span><span class="ht">7:30am – 8pm</span></div><div class="hrow"><span class="hw2">Bank holidays</span><span class="ht">8am – 2pm</span></div>'+(nb&&!holLive?'<p class="hs nb">Next: '+dow(nb)+' '+dd(nb)+' '+mon(nb)+'</p>':'')+(holLive?'<h2 class="hh">Holiday opening times</h2><p class="hs">Thursday 24 December – Sunday 3 January</p>'+hol+'<p class="wish">Wishing all our members<br>a happy Christmas and a healthy New Year</p>':'')+'</div>';
  const wkTitle=dd(wd[0])+' '+(mon(wd[0])==mon(wd[6])?'':mon(wd[0]).slice(0,3)+' ')+'– '+dd(wd[6])+' '+mon(wd[6]);
  const mgr=p.mgr?mgrCard(wd):'';
  if(!put('<div class="top rise">'+rfBtn+logoImg+'</div><div class="rule rise d1"></div><p class="eyebrow rise d1">'+g+'</p><h1 class="rise d2">'+esc(p.n)+'.</h1>'+banner+(cv?'':hero)+hcCard(p)+stCard()+(p.mgr?todayCard()+tdRota+clsFor(nowKey)+'<p class="od rise d4">Tap a day to see who is working and the classes</p>':onNowCard())+

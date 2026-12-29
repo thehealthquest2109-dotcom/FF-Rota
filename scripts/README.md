@@ -25,7 +25,7 @@ publishes the app. The rota is encrypted with a new key each time it changes.
 - Add or remove people, or change a role label, in `scripts/rota_config.json`.
 - If someone not listed in the config has a shift, the run **fails with a clear message** (you get a GitHub
   email) rather than leaving them off. Same if the sheet layout changes (column headers not matching the dates).
-- Holiday opening hours are still the `HOL=` line in `index.html`.
+- Holiday opening hours are still the `HOL=` line in `index.html`. Bank holidays (and Easter Sunday) are always 8am to 2pm; they also need a name in `BH=` on the next lines, which puts the bank holiday note in the app.
 
 ## Personal codes
 
