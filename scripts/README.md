@@ -20,7 +20,7 @@ publishes the app. The rota is encrypted with a new key each time it changes.
 
 - FOH tabs named like `December 26` / `January 27` and class tabs named like `Dec Studio 26` / `Dec Pilates 26`
   are picked up automatically, so a new month works as soon as its tab exists.
-- The app shows this month and next month only, however far ahead the sheets are filled in. The next month opens on the first update on or after the 1st (Mondays at the latest).
+- The app shows this month, and next month from the 15th, however far ahead the sheets are filled in. A run early on the 15th opens it.
 - A cell with only `Close` is a lock-up (not a worked shift); `Run Club` shows as Run Club.
 - Add or remove people, or change a role label, in `scripts/rota_config.json`.
 - If someone not listed in the config has a shift, the run **fails with a clear message** (you get a GitHub
