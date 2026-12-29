@@ -212,6 +212,19 @@ async def main():
             ctx,pg,errs=await newpage(b,"2026-12-21T12:23:00",me='dylan'); await pg.wait_for_selector('.hero')
             await ctx.route(re.compile(r'.*/rota\.json.*'),lambda r:r.fulfill(path='changed.json',content_type='application/json'))
             await pg.evaluate("()=>update()"); await pg.wait_for_selector('.banner'); ok('11am' in await pg.inner_text('.banner'),'changed shift not pointed out: '+await pg.inner_text('.banner')); ok(not errs,f"live update errors {errs[:2]}"); await ctx.close()
+            # T14: days that only come into view, or months that open or close, are not changes; real changes always are
+            ctx,pg,errs=await newpage(b,"2026-12-21T12:23:00",me='tom'); await pg.wait_for_selector('.hero')
+            r=await pg.evaluate("""()=>{const o={},J=JSON.parse(JSON.stringify(R)),D=Object.keys(J.shifts).sort().filter(k=>k>nowKey&&J.shifts[k].some(s=>s.id==me)),S='ff_sig_'+me,T='ff_to_'+me,today=nowKey;
+              const cut=t=>{const c=JSON.parse(JSON.stringify(J));c.to=t;for(const k in c.shifts)if(k>t)delete c.shifts[k];return c},mid=D[Math.floor(D.length/2)],last=D[D.length-1],clear=()=>{localStorage.removeItem(S);localStorage.removeItem(T)};
+              o.days=D.length;clear();R=cut(J.to);changes();const now=NOW;nowKey=D[8];NOW=new Date(D[8]+'T12:00');o.roll=changes().length;nowKey=today;NOW=now;
+              R=cut(mid);o.close=changes().length;R=cut(J.to);o.open=changes().length;
+              R.shifts[last].find(s=>s.id==me).a='10:07';o.edit=changes();ackChanges();o.ack=changes().length;
+              R.shifts[last]=R.shifts[last].filter(s=>s.id!=me);o.gone=changes();
+              clear();R=cut(J.to);const w=sigNow();for(const k in w)if(k>mid)delete w[k];localStorage.setItem(S,JSON.stringify(w));o.older=changes().length;o.olderAgain=changes().length;
+              clear();localStorage.setItem(S,JSON.stringify(w));R.shifts[D[0]]=R.shifts[D[0]].filter(s=>s.id!=me);o.olderReal=changes().length;return o}""")
+            ok(r['days']>5 and [r[k] for k in('roll','close','open','ack','older','olderAgain')]==[0]*6,f'false rota change: {r}')
+            ok(len(r['edit'])==1 and '10:07' in r['edit'][0] and len(r['gone'])==1 and 'removed' in r['gone'][0] and r['olderReal']==1,f'real rota change missed: {r}')
+            ok(not errs,f"changes errs {errs[:2]}"); await ctx.close()
             # signal drops or the server misbehaves: nobody is signed out and the rota stays up
             for how in ('abort','500','rubbish'):
                 ctx,pg,errs=await newpage(b,"2026-12-21T12:23:00",me='tom'); await pg.wait_for_selector('.hero')

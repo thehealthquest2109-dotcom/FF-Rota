@@ -390,18 +390,22 @@ function gcal(k,s){
  return'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(s.t=='k'?'Lock up at Forward Fitness':'Shift at Forward Fitness')+'&dates='+t(s.a)+'/'+t(s.t=='k'?p2(+s.a.slice(0,2))+':'+p2(+s.a.slice(3)+15):s.b)+'&ctz=Europe/London&location='+encodeURIComponent('Forward Fitness Clubs, Epsom Road, West Horsley, Surrey KT24 6DG');
 }
 // ---- what's changed since you last looked ----
-function sigNow(){const o={};for(let i=0;i<14;i++){const k=lk(new Date(NOW.getFullYear(),NOW.getMonth(),NOW.getDate()+i));const v=mine(k).filter(s=>s.t!='c').map(s=>s.a+'-'+s.b);if(v.length)o[k]=v}return o}
+// Every published day is remembered, with the last day that was out then (ff_to_), so days that have since come out are not taken for changes.
+function sigNow(){const o={};for(const k of Object.keys(R.shifts)){if(k<nowKey)continue;const v=mine(k).filter(s=>s.t!='c').map(s=>s.a+'-'+s.b);if(v.length)o[k]=v}return o}
+function sigKeep(o){try{localStorage.setItem('ff_sig_'+me,JSON.stringify(o));localStorage.setItem('ff_to_'+me,R.to)}catch(e){}}
 function changes(){
  if(!me)return[];let old=null;const key='ff_sig_'+me,cur=sigNow();
  try{old=JSON.parse(localStorage.getItem(key)||'null')}catch(e){}
- if(!old){try{localStorage.setItem(key,JSON.stringify(cur))}catch(e){}return[]}
+ if(!old){sigKeep(cur);return[]}
+ const seen=stored('ff_to_'+me)||Object.keys(old).sort().pop()||''; // phones from before ff_to_ only kept two weeks
+ if(seen!=R.to){for(const k in old)if(k>R.to)delete old[k];for(const k in cur)if(k>seen)old[k]=cur[k];sigKeep(old)}
  const out=[],ks=[...new Set([...Object.keys(old),...Object.keys(cur)])].sort(),fmt=a=>a.map(x=>{const[p,q]=x.split('-');return p==q?'lock up '+f12(p):f12(p)+'–'+f12(q)}).join(', ');
  for(const k of ks){const a=(old[k]||[]).join('|'),b=(cur[k]||[]).join('|');if(a==b||k<nowKey)continue;
   const lab=dow(k).slice(0,3)+' '+dd(k)+' '+mon(k).slice(0,3);
   out.push(!old[k]?lab+': new shift '+fmt(cur[k]):!cur[k]?lab+': shift removed ('+fmt(old[k])+')':lab+': '+fmt(old[k])+' is now '+fmt(cur[k]))}
  return out;
 }
-function ackChanges(){try{localStorage.setItem('ff_sig_'+me,JSON.stringify(sigNow()))}catch(e){}dismissed=true;render(true)}
+function ackChanges(){sigKeep(sigNow());dismissed=true;render(true)}
 
 // ---- cover check (open the link with #cover on the end) ----
 function gaps(k){
@@ -523,7 +527,7 @@ function signOut(){
  const w=hcOut().filter(q=>q.me==me).length,w2=stOut().filter(q=>q.me==me).length;
  if(!confirm((w?w+' of your checks '+(w==1?'has':'have')+' not reached the sheet yet and will be lost. ':'')+(w2?'Some stock you saved has not reached the sheet yet and will be lost. ':'')+'Sign out on this phone? You will need your code to get back in.'))return;
  if(HC&&stored('ff_push'))psOff();ps='';psMsg='';
- try{localStorage.removeItem('ff_key');localStorage.removeItem('ff_sig_'+me);localStorage.removeItem(SAVED);localStorage.removeItem(HCD);localStorage.removeItem(HCQ);for(const k of STK)localStorage.removeItem(k)}catch(e){}
+ try{localStorage.removeItem('ff_key');localStorage.removeItem('ff_sig_'+me);localStorage.removeItem('ff_to_'+me);localStorage.removeItem(SAVED);localStorage.removeItem(HCD);localStorage.removeItem(HCQ);for(const k of STK)localStorage.removeItem(k)}catch(e){}
  stStop();stR={count:[],stockin:[]};R=BAKED=me=HC=HCL=STL=null;page='home';TEL={};dismissed=false;render();
 }
 // ---- getting the rota: open on the copy saved on this phone, then fetch the latest behind the scenes ----
