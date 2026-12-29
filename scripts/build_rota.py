@@ -181,7 +181,8 @@ def build(foh_tabs, class_tabs, cfg, html, today):
         raise RotaError("No shifts were found in the FOH rota. Refusing to publish an empty rota.")
 
     start = max(today.replace(day=1), min(shifts))
-    end = max(shifts)
+    # Run club is put in months ahead, so on its own it does not mean that a week is ready to show.
+    end = max((d for d, v in shifts.items() if any(x["t"] != "r" for x in v)), default=max(shifts))
     classes = {d: v for d, v in parse_classes(class_tabs).items()
                if start - dt.timedelta(days=1) <= d <= end}
 
