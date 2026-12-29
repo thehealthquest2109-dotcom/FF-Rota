@@ -183,6 +183,8 @@ def build(foh_tabs, class_tabs, cfg, html, today):
     start = max(today.replace(day=1), min(shifts))
     # Run club is put in months ahead, so on its own it does not mean that a week is ready to show.
     end = max((d for d, v in shifts.items() if any(x["t"] != "r" for x in v)), default=max(shifts))
+    # The team see this month and next month only. Later months stay in the sheets until their turn.
+    end = min(end, month_end(today.replace(day=1) + dt.timedelta(days=32)))
     classes = {d: v for d, v in parse_classes(class_tabs).items()
                if start - dt.timedelta(days=1) <= d <= end}
 
@@ -221,6 +223,10 @@ def build(foh_tabs, class_tabs, cfg, html, today):
 
 
 # ---------------------------------------------------------------- Google
+
+def month_end(d):
+    return (d.replace(day=1) + dt.timedelta(days=32)).replace(day=1) - dt.timedelta(days=1)
+
 
 def tab_month(title):
     """'December 26' / 'Dec Studio 26' -> (2026, 12); None if it is not a month tab."""
