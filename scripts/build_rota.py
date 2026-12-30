@@ -66,7 +66,11 @@ def parse_foh_cell(cell):
     if not c or c.upper() in ("X", "N.A.", "N/A"):
         return [], False
     run = bool(re.search(r"run\s*club", c, re.I))
-    spans = [(hhmm(a, b), hhmm(c2, d), "r" if run else "f") for a, b, c2, d in RANGE.findall(c)]
+    found = list(RANGE.finditer(c))
+    # "8:30-9:30 Run Club 13:00-16:00": only the time right before the words is run club, the rest is the desk
+    named = [bool(re.match(r"\s*run\s*club", c[m.end():], re.I)) for m in found]
+    spans = [(hhmm(*m.group(1, 2)), hhmm(*m.group(3, 4)), "r" if run and (n or not any(named)) else "f")
+             for m, n in zip(found, named)]
     lock = bool(re.search(r"\bclose\b", c, re.I))
     return spans, lock
 
