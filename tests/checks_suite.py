@@ -53,6 +53,10 @@ async def reminders(b):
     await c.close()
     desk=lambda d:[(s["id"],s["a"],s["b"]) for s in json.loads(srv("/desk",d))]
     ok(desk("2026-12-21")==[("tom",540,840),("dylan",840,1170),("peter",315,540),("peter",1140,1320)],f"Monday desk {desk('2026-12-21')}"); ok(desk("2026-12-23")==[] and desk("2026-12-26")==[("peter",465,480),("peter",720,840)],"lock up and run club are not desk shifts")
+    t=next(r for r in W if r[0].startswith("Tom H") and "Run Club" in r[6]); had=t[6]
+    for cell,want in (("8:30-9:30 Run Club 13:00-16:00",[(780,960)]),("13:00-16:00 8:30-9:30 Run Club",[(780,960)]),("Run Club 8:30-9:30",[]),(had,[])):
+        t[6]=cell; srv("/foh",[{"name":"December 26","rows":W}]); got=[(a,z) for i,a,z in desk("2026-12-26") if i=="tom"]; ok(got==want,f"run club with a desk shift: {cell} {got}")
+    srv("/foh",[{"name":"November 26","rows":W},{"name":"December 26","rows":W}])
     # nobody signed up: nothing is opened. Then who gets what, and when
     ok(tick("2026-12-21T05:32:00")==([],0),"no phones, no work")
     for i,e in SUBS.items(): ok(person(i,op="sub",ep=e)["ok"],f"{i} signs up")

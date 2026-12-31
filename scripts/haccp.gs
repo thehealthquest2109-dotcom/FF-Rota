@@ -297,9 +297,11 @@ function onDesk(day, info) {
     if (first === 'Name') { on = monday !== null && d.getTime() === monday + (col - 1) * 864e5 && new RegExp('^[A-Za-z]{3}\\w*\\s+0?' + d.getUTCDate() + '\\D').test(r[col].trim() + ' '); monday = null; return; }
     if (first.indexOf('Total') === 0) { on = false; return; }
     const id = info.rows[first] || info.rows[first.replace(/^(\S+ [A-Za-z])[A-Za-z'’-]{2,}$/, '$1')];
-    if (!on || !id || /run\s*club/i.test(r[col])) return;
+    if (!on || !id) return;
+    // "8:30-9:30 Run Club 13:00-16:00": only the time right before the words is run club, the rest is the desk
+    const club = /run\s*club/i.test(r[col]), named = /\d\s*run\s*club/i.test(r[col]);
     const re = /(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})/g;
-    let x; while ((x = re.exec(r[col]))) out.push({ id: id, a: x[1] * 60 + +x[2], b: x[3] * 60 + +x[4] });
+    let x; while ((x = re.exec(r[col]))) if (!club || named && !/^\s*run\s*club/i.test(r[col].slice(re.lastIndex))) out.push({ id: id, a: x[1] * 60 + +x[2], b: x[3] * 60 + +x[4] });
   });
   return out;
 }
