@@ -216,15 +216,18 @@ h1{font-family:'Cormorant Garamond',serif;font-weight:400;font-size:50px;line-he
   var WORDS = { zero: 0, nought: 0, none: 0, one: 1, two: 2, to: 2, too: 2, three: 3, four: 4, for: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10,
     eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19,
     twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90, hundred: 100, half: 0.5, quarter: 0.25 };
-  var FRONT = ['front', 'fridge', 'fridges', 'counter', 'cupboard', 'cupboards', 'shelf', 'display', 'bar'];
-  var STORAGE = ['storage', 'store', 'storeroom', 'stockroom', 'back', 'downstairs'];
+  var FRONT = ['front', 'fridge', 'fridges', 'counter', 'cupboard', 'cupboards', 'shelf', 'display', 'bar', 'downstairs'];
+  var STORAGE = ['storage', 'store', 'storeroom', 'stockroom', 'back', 'upstairs'];   // the storage room is upstairs
   var FILLER = ['for', 'to', 'too', 'of', 'the', 'and', 'then', 'next', 'we', 'have', 'has', 'got', 'there', 'are', 'is', 'in', 'a', 'x', 'cans', 'can', 'bottles', 'bottle', 'bars', 'bar', 'bags', 'bag', 'tubs', 'tub', 'boxes', 'box', 'packs', 'pack'];
   // Words recognisers commonly mishear -> the word we want
   var ALIASES = { 'coke zero': 'coca cola zero', 'seven up': '7up', '7 up': '7up', nakid: 'nakd', naked: 'nakd', nagomi: 'nagomi', 'my protein': 'myprotein',
-    peps: 'pepsi', trek: 'trek', lucozade: 'lucozade', monin: 'monin', 'vitamin well': 'vitamin well' };
+    peps: 'pepsi', trek: 'trek', track: 'trek', cacao: 'cocoa', 'vitamin well 0': 'vitamin well zero', 'three quarters': '0.75', '3 quarters': '0.75', lucozade: 'lucozade', monin: 'monin', 'vitamin well': 'vitamin well' };
 
   function normalise(s) {
-    s = ' ' + String(s).toLowerCase().replace(/[^a-z0-9.\s]/g, ' ').replace(/\s+/g, ' ') + ' ';
+    s = String(s).toLowerCase().replace(/[\u00bc\u00bd\u00be]/g, function (c) { return { '\u00bc': ' 1/4', '\u00bd': ' 1/2', '\u00be': ' 3/4' }[c]; })
+      .replace(/(?:\b(\d+)\s+)?\b([1-3])\/([234])(?![\d/])/g, function (_, w, a, b) { return ' ' + Math.round(((+w || 0) + a / b) * 100) / 100; })   // "2 3/4" -> 2.75
+      .replace(/\b(\d+|eight|twelve|sixteen)[\s-]*(?:oz|ounces?)\b/g, function (_, n) { return ({ eight: 8, twelve: 12, sixteen: 16 }[n] || n) + 'oz'; });
+    s = ' ' + s.replace(/[^a-z0-9.\s]/g, ' ').replace(/\s+/g, ' ') + ' ';
     Object.keys(ALIASES).forEach(function (k) { s = s.split(' ' + k + ' ').join(' ' + ALIASES[k] + ' '); });
     return s.trim();
   }
@@ -248,6 +251,7 @@ h1{font-family:'Cormorant Garamond',serif;font-weight:400;font-size:50px;line-he
       v += WORDS[tokens[j]]; j++;
     } else if (tokens[j] === 'and' && tokens[j + 1] === 'a' && tokens[j + 2] === 'half') { v += 0.5; j += 3; }
     else if (tokens[j] === 'and' && tokens[j + 1] === 'half') { v += 0.5; j += 2; }
+    else if (tokens[j] === 'and' && v % 1 === 0) { var f = tokens[j + 1] === 'a' ? j + 2 : j + 1, q = { quarter: 0.25, '0.75': 0.75 }[tokens[f]]; if (q) { v += q; j = f + 1; } }
     else if (tokens[j] === 'half' && v < 20 && !/^\d/.test(t) === false) { v += 0.5; j++; }
     return { value: v, next: j };
   }
