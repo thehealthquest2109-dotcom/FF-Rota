@@ -144,7 +144,7 @@ async def main():
     for old in (0,1):
         for full in "YN":
             srv("/reset"); net={"old":old}; c,p,net=await page(b,"2026-12-22T05:45:00","tom","checks_test.json",net=net); await p.click("#hcgo"); await settle(p); await open_(p,"fill")
-            x=await p.inner_text("#hcf"); ok(all(k in x for k in ("7up","Diet Coke","Vitamin Well Zero Peach")) and x.count("12")==4 and x.count("82")==2 and x.count("18")==2,f"fridge list {x}")
+            x=await p.inner_text("#hcf"); ok(all(k in x for k in ("7up","Diet Coke","Vitamin Well Zero Peach")) and x.count("12")==4 and x.count("82")==2 and x.count("18")==1 and x.count("24")==1,f"fridge list {x}")
             await p.click(f"[data-yn=I26][data-v={full}]")
             if full=="N": await p.click("#hcf .go[type=submit]"); ok("what is short" in (await p.inner_text(".er")).lower(),"short needs a note"); await p.fill("[data-f=A39]","No Diet Coke")
             await send(p); v=tab("22/12")["v"]; note="Tom 05:45: "+("Drinks fridge restocked." if full=="Y" else "Restock the drinks fridge: No Diet Coke")

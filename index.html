@@ -580,7 +580,7 @@ let HCL=null,HC=null,page='home',openT=null,form={},hcMsg='',hcDay={day:'',cells
 const hcFrom=()=>{HC=HCL&&!(HCL.from>nowKey)?HCL:null}; // some people's checks start on a set day
 const HCD='ff_hc_day2',HCQ='ff_hc_out';
 const YN=(k,q,o)=>({k,q,t:'yn',...o});
-const FILL=[['7up',12],['Pepsi Max',12],['Coke Zero',12],['Diet Coke',12],['Still water',82],['Sparkling water',82],['Vitamin Well Rhubarb',18],['Vitamin Well Zero Peach',18]]; // what the drinks fridge holds when full
+const FILL=[['7up',12],['Pepsi Max',12],['Coke Zero',12],['Diet Coke',12],['Still water',82],['Sparkling water',82],['Vitamin Well Hydrate Rhubarb',24],['Vitamin Well Zero Peach',18]]; // what the drinks fridge holds when full
 // the restock has its own box in the sheet. Until the script knows that box (hcDay.fr) it is written as a note instead, and read back from it.
 const FRN=/^(.+) (\d\d:\d\d): (?:Drinks fridge restocked\.|Restock the drinks fridge:)/m,frNote=c=>FRN.exec(c.A39||'');
 function hcTasks(k){
