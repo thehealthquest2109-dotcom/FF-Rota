@@ -18,7 +18,8 @@ async def page(b,iso,me,rota=None,w=390,net=None):
     c=await b.new_context(viewport={"width":w,"height":844},timezone_id="Europe/London",service_workers="block",reduced_motion="reduce"); net=net if net is not None else {}
     async def google(r):
         if net.get("off"): return await r.abort()
-        body=r.request.post_data; res=srv("/",body)
+        body=r.request.post_data; res=srv("/",body); net.setdefault("sent",[]).append(json.loads(body))
+        if net.get("old"): res=json.dumps({k:v for k,v in json.loads(res).items() if k!="fr"})   # the script from before the fridge restock
         if net.get("lose"): net["lose"]=0; return await r.abort()   # saved, but the answer never got back
         await r.fulfill(body=res,headers={"Access-Control-Allow-Origin":"*"})
     await c.route("https://script.google.com/**",google)
@@ -56,9 +57,9 @@ async def reminders(b):
     ok(tick("2026-12-21T05:32:00")==([],0),"no phones, no work")
     for i,e in SUBS.items(): ok(person(i,op="sub",ep=e)["ok"],f"{i} signs up")
     s,o=tick("2026-12-21T05:27:00"); ok(s==[] and o==0,"not before it is due, and no sheet opened")
-    s,_=tick("2026-12-21T05:32:00"); ok(len(s)==1 and s[0][0]=="peter" and s[0][1]=="6 checks to do now" and "Weekly pest check" in s[0][2] and "Toilets, 5:30am" in s[0][2],f"opening goes to the opener {s}")
+    s,_=tick("2026-12-21T05:32:00"); ok(len(s)==1 and s[0][0]=="peter" and s[0][1]=="7 checks to do now" and "Weekly pest check" in s[0][2] and "Toilets, 5:30am" in s[0][2],f"opening goes to the opener {s}")
     s,o=tick("2026-12-21T05:37:00"); ok(s==[] and o==0,"not repeated")
-    srv("/set",{"book":D,"tab":"21/12","cells":{"B7":4,"C7":4,"B25":"Y",**{f"B{r}":"Y" for r in range(13,18)},**{f"{x}{r}":"Y" for x in "DE" for r in range(30,35)}}})
+    srv("/set",{"book":D,"tab":"21/12","cells":{"B7":4,"C7":4,"B25":"Y","I26":"Y",**{f"B{r}":"Y" for r in range(13,18)},**{f"{x}{r}":"Y" for x in "DE" for r in range(30,35)}}})
     s,_=tick("2026-12-21T05:52:00"); ok(s==[("peter","Still to do: toilets, 5:30am","Tap to record it.")],f"one follow-up, only for what is left {s}")
     ok(tick("2026-12-21T05:57:00")[0]==[] and tick("2026-12-21T06:20:00")[0]==[],"never a third")
     s,_=tick("2026-12-21T09:31:00"); ok(s==[("tom","Due now: toilets, 9:30am","Tap to record it.")],f"mid-morning goes to Tom {s}")
@@ -104,7 +105,7 @@ async def main():
     ok(not calls and not tab("22/12"),"practice stayed on the phone"); ok(not p.errs,f"errors {p.errs}"); await c.close()
     # a full weekday, cell by cell
     srv("/reset"); c,p,net=await page(b,"2026-12-21T05:45:00","tom","checks_test.json"); await p.click("#hcgo"); await settle(p)
-    ids=await p.evaluate("()=>hcTasks(nowKey).map(t=>t.id)"); ok(set(ids)=={"f1","water1","bins","pest","pestw",*[f"t{i}" for i in range(9)],"f2","water2","milk","sign"},f"Monday tasks {ids}")
+    ids=await p.evaluate("()=>hcTasks(nowKey).map(t=>t.id)"); ok(set(ids)=={"f1","water1","fill","bins","pest","pestw",*[f"t{i}" for i in range(9)],"f2","water2","milk","sign"},f"Monday tasks {ids}")
     ok(not tab("21/12"),"just looking makes no tab")
     await open_(p,"f1"); await p.click("#hcf .go[type=submit]"); ok("both temperatures" in await p.inner_text(".er"),"blank temperature refused")
     await p.fill('[data-f=B7]','9,1'); await p.fill('[data-f=C7]','4.2'); await p.click("#hcf .go[type=submit]"); ok(await p.locator('[data-f=E7]').count()==1 and await p.input_value('[data-f=B7]')=="9,1","hot fridge asks for action")
@@ -129,6 +130,18 @@ async def main():
     await open_(p,"water2"); await p.click('[data-yn=B22][data-v=Y]'); srv("/set",{"book":"TEST","tab":"21/12","cells":{"B22":"N","F22":"dylan"}}); await send(p); v=tab("21/12")["v"]
     ok(v["B22"]=="N" and v["F22"]=="dylan" and "already filled in" in await p.inner_text("#app"),"does not overwrite someone else"); ok(not p.errs,f"errors {p.errs}")
     await p.click("#hcback"); await p.wait_for_selector("#sw"); await c.close()
+    # restocking the drinks fridge: its own box, or a note while the script is still the old one
+    for old in (0,1):
+        for full in "YN":
+            srv("/reset"); net={"old":old}; c,p,net=await page(b,"2026-12-22T05:45:00","tom","checks_test.json",net=net); await p.click("#hcgo"); await settle(p); await open_(p,"fill")
+            x=await p.inner_text("#hcf"); ok(all(k in x for k in ("7up","Diet Coke","Vitamin Well Zero Peach")) and x.count("12")==4 and x.count("82")==2 and x.count("18")==2,f"fridge list {x}")
+            await p.click(f"[data-yn=I26][data-v={full}]")
+            if full=="N": await p.click("#hcf .go[type=submit]"); ok("what is short" in (await p.inner_text(".er")).lower(),"short needs a note"); await p.fill("[data-f=A39]","No Diet Coke")
+            await send(p); v=tab("22/12")["v"]; note="Tom 05:45: "+("Drinks fridge restocked." if full=="Y" else "Restock the drinks fridge: No Diet Coke")
+            ok(((v.get("I26"),v.get("J26"))==((None,None) if old else (full,"Tom"))) and v.get("A39")==(note if old or full=="N" else None),f"fridge saved old={old} {full} {v}")
+            ok("I26" not in str([q.get("cells") for q in net["sent"]]) if old else True,"old script is never sent the new box")
+            await p.reload(); await p.wait_for_selector("#sw"); await settle(p); await p.click("#hcgo"); await settle(p); d=p.locator('.hi.done',has=p.locator('[data-t=fill]')); ok(await d.count()==1 and "Tom, 05:45" in await d.inner_text(),f"fridge shows done old={old} {full}")
+            ok(("For a manager" in await p.inner_text("#app"))==(full=="N"),"only a shortage is a manager note"); ok(not p.errs,f"errors {p.errs}"); await c.close()
     # what is due on other kinds of day
     c,p,_=await page(b,"2026-12-24T09:00:00","peter","checks_test.json")
     for day,want in (("2026-12-24","7:30 9:30 11:30 13:30"),("2026-12-25",""),("2026-12-31","5:30 7:30 9:30 11:30 13:30 15:30 f2"),("2027-01-09","7:30 9:30 11:30 13:30 15:30 17:30 19:30 f2"),("2027-01-08","5:30 7:30 9:30 11:30 13:30 15:30 17:30 19:30 f2"),("2027-01-07","5:30 7:30 9:30 11:30 13:30 15:30 17:30 19:30 21:30 f2"),("2026-12-26","8:00 10:00 12:00")):

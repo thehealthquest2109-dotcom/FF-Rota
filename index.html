@@ -171,6 +171,7 @@ h1{font-family:'Cormorant Garamond',serif;font-weight:400;font-size:50px;line-he
 .hb i{flex:none;width:22px;height:22px;border:1.5px solid var(--mute);border-radius:50%;font-style:normal;font-size:13px;line-height:19px;text-align:center}
 .hi.done .hb i{background:var(--ok);border-color:var(--ok);color:#fff}.hi.late .hb i{border-color:var(--warn)}.hi.my .hb small{color:var(--ink);font-weight:600}
 .hf{padding:2px 14px 16px}.hf .sm{font-size:14px;color:var(--soft);line-height:1.5;margin-bottom:6px}
+.fr{list-style:none;margin:6px 0 10px;padding:0}.fr li{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid rgba(128,128,128,.25)}
 .ro{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:7px 0;font-size:15px}.rq{font-weight:600;font-size:15px;margin-top:12px;line-height:1.35}
 .yn{display:flex;flex:none}.yn button{min-width:58px;min-height:44px;border:1px solid var(--mute);font-size:15px;font-weight:500;background:#fff}.yn button+button{border-left:0}
 .yn .on{background:var(--ink);color:var(--bg)}.yn .bad{background:var(--warn);color:#fff}
@@ -579,6 +580,9 @@ let HCL=null,HC=null,page='home',openT=null,form={},hcMsg='',hcDay={day:'',cells
 const hcFrom=()=>{HC=HCL&&!(HCL.from>nowKey)?HCL:null}; // some people's checks start on a set day
 const HCD='ff_hc_day2',HCQ='ff_hc_out';
 const YN=(k,q,o)=>({k,q,t:'yn',...o});
+const FILL=[['7up',12],['Pepsi Max',12],['Coke Zero',12],['Diet Coke',12],['Still water',82],['Sparkling water',82],['Vitamin Well Rhubarb',18],['Vitamin Well Zero Peach',18]]; // what the drinks fridge holds when full
+// the restock has its own box in the sheet. Until the script knows that box (hcDay.fr) it is written as a note instead, and read back from it.
+const FRN=/^(.+) (\d\d:\d\d): (?:Drinks fridge restocked\.|Restock the drinks fridge:)/m,frNote=c=>FRN.exec(c.A39||'');
 function hcTasks(k){
  const h=hr(k);if(!h)return[];
  const a=m(h[0]),b=m(h[1]),T=[],row=(n,l)=>YN('B'+n,l,{who:'F'+n});
@@ -587,6 +591,7 @@ function hcTasks(k){
  const fridge=r=>({r,kind:'fridge',done:c=>(c['B'+r]&&c['C'+r])||c['E'+r],help:'Read both fridges. 8\u00b0C or below is safe, 5\u00b0C or below is best.'});
  add('f1','Fridge temperatures',a,{...opening,...fridge(7)});
  add('water1','Fill the water dispenser',a,{...opening,rows:[row(25,'Black unit filled')],done:c=>c.B25});
+ add('fill','Restock the drinks fridge',a,{...opening,list:FILL,ask:'What is short?',rows:[YN('I26','Fridge full?',{who:'J26'})],help:'Top it up from storage so it holds:',done:c=>c.I26||frNote(c)});
  add('bins','Empty the bins',a,{...opening,all:'All emptied',rows:[row(13,'Toilets'),row(14,'Coffee bar'),row(15,'Cardio area'),row(16,'Studio'),row(17,'Workshop')],help:'Emptied, with a new bag in.',done:c=>[13,14,15,16,17].every(n=>c['B'+n])});
  const pest=(n,l)=>[YN('D'+n,l,{who:'F'+n,lab:'OK?'}),YN('E'+n,l,{who:'F'+n,lab:'Signs of pests?',bad:'Y'})];
  add('pest','Pest check',a,{...opening,all:'All OK, no signs of pests',rows:[...pest(30,'Floors and food areas clear'),...pest(31,'Food sealed and off the floor'),...pest(32,'Bins lidded and emptied'),...pest(33,'Back door, doors and windows closed')],help:'Look for droppings, gnaw marks, damaged packaging, insects or smells.',done:c=>[30,31,32,33].every(n=>c['D'+n]&&c['E'+n])});
@@ -615,12 +620,12 @@ function hcLoad(){ // what this phone last knew about today, plus anything still
  return{c,w};
 }
 function hcApply(c,w,q){const at=new Date(q.at),t=p2(at.getHours())+':'+p2(at.getMinutes());
- for(const[k,v]of Object.entries(q.cells)){if(k=='A36'||k=='A39')c[k]=(c[k]?c[k]+'\n':'')+person(me).n+' '+t+': '+v;else c[k]=String(v);if(/^(F|K|B42)/.test(k)){c[k]=person(me).n;w[k]=t}}}
+ for(const[k,v]of Object.entries(q.cells)){if(k=='A36'||k=='A39')c[k]=(c[k]?c[k]+'\n':'')+person(me).n+' '+t+': '+v;else c[k]=String(v);if(/^(F|K|J26|B42)/.test(k)){c[k]=person(me).n;w[k]=t}}}
 async function hcCall(body){const stop=new AbortController(),timer=setTimeout(()=>stop.abort(),25000);
  try{const r=await fetch(HC.url,{method:'POST',body:JSON.stringify({...body,id:me,name:person(me).n,mode:HC.mode,pass:HC.pass}),signal:stop.signal});if(!r.ok)throw 0;return await r.json()}finally{clearTimeout(timer)}}
 // send what is waiting, oldest first, then read the sheet. Nothing leaves the queue until the sheet has it.
 function hcSync(){if(!HC||!HC.url||!me)return Promise.resolve();return hcBusy||(hcBusy=hcRun().finally(()=>{hcBusy=null;if(R)render(true)}))}
-async function hcRun(){const who=me,day=nowKey,take=r=>{hcDay={day,mode:HC.mode+!!HC.url,cells:r.cells,times:r.times,push:r.push};keepLS(HCD,hcDay)};
+async function hcRun(){const who=me,day=nowKey,take=r=>{hcDay={day,mode:HC.mode+!!HC.url,cells:r.cells,times:r.times,push:r.push,fr:r.fr};keepLS(HCD,hcDay)};
  try{
   let q,got=false;
   while((q=hcOut().find(x=>x.me==who))){
@@ -686,6 +691,7 @@ function hcForm(t,c){
  const num=(k,l,u)=>'<label class="fl"><span>'+l+'</span><span class="nu"><input data-f="'+k+'" type="text" inputmode="decimal" autocomplete="off" maxlength="5" value="'+esc(v(k))+'">'+(u||'')+'</span></label>';
  const txt=(k,l)=>'<label class="fl tx"><span>'+l+'</span><textarea data-f="'+k+'" rows="2" maxlength="280">'+esc(form[k]||'')+'</textarea></label>';
  let h=t.help?'<p class="sm">'+t.help+'</p>':'';
+ if(t.list)h+='<ul class="fr">'+t.list.map(([n,q])=>'<li><span>'+n+'</span><b>'+q+'</b></li>').join('')+'</ul>';
  if(t.kind=='fridge')h+=num('B'+t.r,'Drinks fridge','\u00b0C')+num('C'+t.r,'Milk fridge','\u00b0C')+(form.hot?'<p class="alert">Above 8\u00b0C. Move the food to a cold fridge, tell Peter, and write what you did.</p>'+txt('E'+t.r,'What did you do?'):'');
  else if(t.kind=='toilet')h+='<div class="ro"><span>Clean and stocked?</span>'+yn('I'+t.r,'Clean and stocked?','N')+'</div>'+txt('J'+t.r,v('I'+t.r)=='N'?'What was wrong, and what did you do?':'Anything to note? (optional)');
  else if(t.kind=='milk')h+=[[20,'Whole milk'],[21,'Semi-skimmed milk'],[22,'Oat milk']].map(([n,l])=>'<div class="mk">'+num('I'+n,l)+'<div class="ro"><span>Reorder?</span>'+yn('J'+n,l+', reorder?')+'</div></div>').join('');
@@ -695,7 +701,7 @@ function hcForm(t,c){
   let last='';h+=t.rows.map(r=>{const head=r.lab&&r.q!=last?'<p class="rq">'+r.q+'</p>':'';last=r.q;return head+'<div class="ro"><span>'+(r.lab||r.q)+'</span>'+yn(r.k,r.lab?r.q+': '+r.lab:r.q,r.bad||'N')+'</div>'}).join('');
   const pests=t.rows.some(r=>r.bad&&v(r.k)=='Y'),no=t.rows.some(r=>!r.bad&&v(r.k)=='N');
   if(pests)h+='<p class="alert">Tell Peter straight away. Stop using any food or area affected.</p>'+txt('A36','What did you find, where, and what did you do?');
-  if(no)h+=txt('A39','What was wrong, and what did you do?')}
+  if(no)h+=txt('A39',t.ask||'What was wrong, and what did you do?')}
  return'<form class="hf" id="hcf" data-t="'+t.id+'">'+h+'<p class="er" role="alert">'+esc(form.err||'')+'</p><button class="go" type="submit">'+(t.kind=='sign'?'Sign off as ':'Save as ')+esc(person(me).n)+'</button>'+
  (hcState(t,c)=='late'&&(t.kind=='toilet'||t.kind=='fridge')?'<button type="button" class="lk" id="hcmiss">It was missed</button>':'')+'</form>';
 }
@@ -713,7 +719,8 @@ function hcSubmit(t){ // check what was typed, then save. Returns nothing; probl
  else if(t.kind=='sign'){out.B42=n;const x=(form.A39||'').trim();if(x)out.A39=x}
  else{for(const r of t.rows){const y=v(r.k);if(!y)return bad('Choose yes or no for every line.');out[r.k]=y;out[r.who]=n}
   if(t.rows.some(r=>r.bad&&out[r.k]=='Y')){const x=(form.A36||'').trim();if(!x)return bad('Write what you found, where, and what you did.');out.A36=x}
-  if(t.rows.some(r=>!r.bad&&out[r.k]=='N')){const x=(form.A39||'').trim();if(!x)return bad('Write what was wrong and what you did.');out.A39=t.n+': '+x}}
+  if(t.rows.some(r=>!r.bad&&out[r.k]=='N')){const x=(form.A39||'').trim();if(!x)return bad(t.ask?'Write what is short.':'Write what was wrong and what you did.');out.A39=t.n+': '+x}
+  if(t.id=='fill'&&HC.url&&!hcDay.fr){delete out.I26;delete out.J26;out.A39=out.A39||'Drinks fridge restocked.'}}
  hcSave(t,out);
 }
 function hcScreen(quiet){
@@ -722,11 +729,13 @@ function hcScreen(quiet){
  const wait=hcOut().filter(q=>q.me==me).length,st=t=>hcState(t,c);
  const cellOf=t=>t.kind=='sign'?'B42':t.kind=='toilet'?'K'+t.r:t.kind=='fridge'?'F'+t.r:t.kind=='milk'?'K20':t.rows[0].who;
  const val=t=>t.kind=='fridge'?(c['B'+t.r]&&c['C'+t.r]?c['B'+t.r]+'\u00b0 and '+c['C'+t.r]+'\u00b0':c['E'+t.r]):t.kind=='toilet'?(c['J'+t.r]=='Missed'?'Missed':c['I'+t.r]=='N'?'Not OK':''):'';
+ const nt=frNote(c);if(nt&&!c.J26){c.J26=nt[1];w.J26=nt[2]}
  const item=t=>{const s=st(t),k=cellOf(t),o=openT==t.id,who=hcWho(t),x=val(t);
   const sub=s=='done'?[x&&esc(x),c[k]&&esc(c[k])+(w[k]?', '+w[k]:'')].filter(Boolean).join(' \u00b7 ')||'In the sheet, no name':(s=='late'?'<em>Late.</em> ':'')+(who.length?hcName(who):'Nobody on the rota');
   return'<div class="hi '+s+(o?' op':'')+(who.includes(me)&&s!='done'?' my':'')+'">'+(HC.view?'<div class="hb">':'<button type="button" class="hb" data-t="'+t.id+'" aria-expanded="'+o+'">')+'<i aria-hidden="true">'+(s=='done'?'\u2713':'')+'</i><span><b>'+t.n+'</b><small>'+sub+'</small></span><u>'+hcWhen(t)+'</u>'+(HC.view?'</div>':'</button>')+(o?hcForm(t,c):'')+'</div>'};
  const sec=(l,f)=>{const x=T.filter(f);return x.length?'<h2 class="hh">'+l+'</h2>'+x.map(item).join(''):''};
- const notes=[c.A36&&'<p><b>Pests</b> '+esc(c.A36)+'</p>',c.A39&&'<p><b>For a manager</b> '+esc(c.A39)+'</p>'].filter(Boolean).join('');
+ const mgrNote=(c.A39||'').split('\n').filter(x=>!/: Drinks fridge restocked\.$/.test(x)).join('\n');
+ const notes=[c.A36&&'<p><b>Pests</b> '+esc(c.A36)+'</p>',mgrNote&&'<p><b>For a manager</b> '+esc(mgrNote)+'</p>'].filter(Boolean).join('');
  const mode=!HC.url?'<div class="att warn"><i></i><span><b>Practice.</b> Checks are saved on this phone only. Keep filling in the HACCP sheet.</span></div>':HC.mode=='test'?'<div class="att warn"><i></i><span><b>Test.</b> Checks go to the test copy. Keep filling in the real HACCP sheet.</span></div>':'';
  const net=wait&&!hcBusy&&hcStale?'<div class="att warn"><i></i><span>No connection. '+wait+' saved on this phone, and will send by '+(wait==1?'itself':'themselves')+'.</span></div>':hcStale?'<div class="att warn"><i></i><span>Could not reach the sheet. This is what this phone last saw.</span></div>':wait?'<p class="sm cn">Sending\u2026</p>':'';
  const y=scrollY;

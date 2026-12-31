@@ -29,9 +29,9 @@ const LABELS = { A2: 'Date:', A7: 'Opening', A13: 'Toilets', A17: 'Workshop', H2
   H22: 'Oat Milk', A21: 'Location', B21: 'Emptied? Y/N', B24: 'Filled? Y/N', A30: 'Floors and food areas clear',
   A33: 'Back door, doors and windows closed', A38: 'Any other issues to report to a manager:', A42: 'Completed by:' };
 const NUMBER = /^([BC][78]|I2[0-2])$/;
-const YESNO = /^(D[78]|I([789]|1[0-5])|B(1[3-7]|22|25)|J2[0-2]|[DE]3[0-4])$/;
+const YESNO = /^(D[78]|I([789]|1[0-5])|I26|B(1[3-7]|22|25)|J2[0-2]|[DE]3[0-4])$/;
 const TEXT = /^(E[78]|J([789]|1[0-5]))$/;
-const NAME = /^(F([78]|1[3-7]|22|25|3[0-4])|K([789]|1[0-5]|2[0-2])|B42)$/;
+const NAME = /^(F([78]|1[3-7]|22|25|3[0-4])|K([789]|1[0-5]|2[0-2])|J26|B42)$/;
 const ADD = /^(A36|A39)$/;   // notes: added underneath what is there, never replacing it
 
 function doGet() {
@@ -40,7 +40,7 @@ function doGet() {
 
 function doPost(e) {
   let out;
-  try { const q = JSON.parse(e.postData.contents); out = q.op === 'due' ? due(q) : /^stock/.test(q.op) ? stock(q) : Object.assign(handle(q), { push: PUSH_PUBLIC }); }
+  try { const q = JSON.parse(e.postData.contents); out = q.op === 'due' ? due(q) : /^stock/.test(q.op) ? stock(q) : Object.assign(handle(q), { push: PUSH_PUBLIC, fr: 1 }); }
   catch (err) { out = { ok: false, error: err.plain ? err.message : 'The sheet could not be reached. Try again in a minute.', stop: !!err.plain };
     if (!err.plain) console.error(err); }
   return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
@@ -247,6 +247,7 @@ function tasks(day, hol) {
   const fridge = r => c => (c['B' + r] && c['C' + r]) || c['E' + r];
   add('f1', 'Fridge temperatures', a, fridge(7), 'Opening');
   add('water1', 'Fill the water dispenser', a, has(['B25']), 'Opening');
+  add('fill', 'Restock the drinks fridge', a, has(['I26']), 'Opening');
   add('bins', 'Empty the bins', a, has(['B13', 'B14', 'B15', 'B16', 'B17']), 'Opening');
   add('pest', 'Pest check', a, has(['D30', 'E30', 'D31', 'E31', 'D32', 'E32', 'D33', 'E33']), 'Opening');
   if (w === 1) add('pestw', 'Weekly pest check', a, has(['D34', 'E34']), 'Opening');
