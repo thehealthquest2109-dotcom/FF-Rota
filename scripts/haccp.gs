@@ -20,6 +20,7 @@ const STOCK_SHEET = 'PASTE_STOCK_SHEET_ID';
 const STOCK_TEST = 'PASTE_STOCK_TEST_ID';
 
 const SITE = 'https://thehealthquest2109-dotcom.github.io/FF-Rota/';
+const COUNT = ['peter', 'tom'];   // who is told about the full stock count on Thursdays (they have the stock page)
 const AGAIN = 20;   // minutes until the one follow-up
 
 const ZONE = 'Europe/London';
@@ -218,6 +219,7 @@ function remind() {
   const info = site(), sent = JSON.parse(all.sent || '{}'), had = sent.day === day ? sent.n : {};
   // 1 = first message, 2 = follow-up. An hour after the first is too late to be useful.
   const stage = t => min < t.tell || min >= t.tell + 60 ? 0 : min < t.tell + AGAIN ? 1 : 2;
+  countDay(subs, day, min, info, all.counted);
   const ready = tasks(day, info.hol).filter(t => stage(t) > (had[t.id] || 0));
   if (!ready.length) return;      // most runs stop here, before opening any sheet
   const desk = onDesk(day, info), cells = {};
@@ -228,6 +230,20 @@ function remind() {
     const mine = ready.filter(t => !t.done(cells[s.mode]) && whoFor(t, desk, min).indexOf(s.id) >= 0);
     if (!mine.length) return;
     try { push(s, message(mine, mine.every(t => stage(t) === 2))); } catch (err) { console.error(err); }
+  });
+}
+
+/** Thursdays, 15 minutes before opening (5:15): the full stock count. To the one of COUNT who opens, or else the first of them. */
+function countDay(subs, day, min, info, had) {
+  if (noon(day).getUTCDay() !== 4 || had === day) return;
+  const h = day in info.hol ? info.hol[day] : ['05:30', '22:00'], at = h ? mins(h[0]) - 15 : 0;
+  if (!h || min < at || min >= at + 60) return;
+  PropertiesService.getScriptProperties().setProperty('counted', day);   // first, so it can never repeat all morning
+  let desk = [];
+  try { desk = onDesk(day, info).filter(s => s.a <= at + 15 && s.b > at).map(s => s.id); } catch (err) { console.error(err); }
+  const who = COUNT.find(id => desk.indexOf(id) >= 0) || COUNT[0];
+  subs.filter(s => s.id === who && s.mode === 'live').forEach(s => {
+    try { push(s, { title: 'Stock count today', body: 'Restock the drinks fridge first, then count everything, front and storage.', go: 'stock' }); } catch (err) { console.error(err); }
   });
 }
 

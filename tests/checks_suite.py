@@ -78,6 +78,16 @@ async def reminders(b):
     for i in range(5): clock(f"2026-12-24T12:0{i}:00"); person("tom",op="sub",ep=SUBS["tom"]+str(i),quiet=1)
     ok(sum(k.startswith("sub_tom") for k in json.loads(srv("/props")))==3,"three phones each at most"); person("peter",op="sub",ep=SUBS["tom"]+"4",quiet=1); q=json.loads(srv("/props")); ok(sum(SUBS["tom"]+"4" in str(v) for v in q.values())==1,"a shared phone belongs to the last person")
     person("peter",op="unsub",ep=SUBS["tom"]+"4"); ok(not any(k.startswith("sub_peter") for k in json.loads(srv("/props"))),"turning off")
+    # the full stock count: Thursdays 15 minutes before opening, once, to whichever of the two opens
+    def thu(rows):
+        srv("/reset"); srv("/month","FF HACCP - January 2027"); srv("/foh",[{"name":"January 27","rows":[["Week commencing 04/01/2027"],["Name","Mon 4th","Tue 5th","Wed 6th","Thu 7th","Fri 8th","Sat 9th","Sun 10th","Hrs"],*rows]}])
+        for i,e in SUBS.items(): person(i,op="sub",ep=e,quiet=1)
+        person("tom",mode="test",op="sub",ep=SUBS["tom"]+"-test",quiet=1)
+    X=["X"]*8; row=lambda n,t:[n,"X","X","X",t,"X","X","X",""]; msg=("Stock count today","Restock the drinks fridge first, then count everything, front and storage.")
+    for rows,who in (([row("Peter H (DM)","5:15-8:00"),row("Tom H","8:00-9:00")],"peter"),([row("Tom H","5:15-9:00"),row("Peter H (DM)","X")],"tom"),([row("Dylan H","5:15-9:00")],"peter")):
+        thu(rows); ok(tick("2027-01-07T05:12:00")[0]==[],"not before 5:15"); s=tick("2027-01-07T05:16:00")[0]; ok(s==[(who,*msg)],f"stock count to {who} {s}"); ok(not any("Stock" in x[1] for t in ("05:21","05:31","06:10") for x in tick(f"2027-01-07T{t}:00")[0]),"only once")
+    for d in ("2027-01-06","2027-01-08"): thu([]); ok(not any("Stock" in x[1] for x in tick(d+"T05:16:00")[0]),f"not on {d}")
+    srv("/foh",[{"name":"December 26","rows":W}])
     # in the app
     FAKE="""(()=>{let s=null,perm=PERM;const mk=()=>({endpoint:'https://fcm.googleapis.com/fcm/send/app-phone',unsubscribe:async()=>{s=null;return true}});
       if(localStorage.sub)s=mk();const pm={getSubscription:async()=>s,subscribe:async o=>{window.keyLen=o.applicationServerKey.length;s=mk();localStorage.sub=1;return s}};

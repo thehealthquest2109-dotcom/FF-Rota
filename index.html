@@ -761,7 +761,7 @@ addEventListener('popstate',()=>{if(page=='checks')hcLeave();else if(page!='home
 
 // ---- pages that open from the home page and close with the phone's back button ----
 let whoId=null,homeY=0;
-function subOpen(p){if(page=='home')homeY=scrollY;page=p;stMsg=stSaid='';if(p=='stock')stTab='order';try{history.pushState({sub:1},'')}catch(e){}render();scrollTo(0,0);if(p=='stock')stSync()}
+function subOpen(p,tab){if(page=='home')homeY=scrollY;page=p;stMsg=stSaid='';if(p=='stock')stTab=tab||'order';try{history.pushState({sub:1},'')}catch(e){}render();scrollTo(0,0);if(p=='stock')stSync()}
 function subLeave(){stStop();page='home';render(true);scrollTo(0,homeY)}
 const subBack=()=>history.state&&history.state.sub?history.back():subLeave();
 const subTop=(eb,h)=>'<div class="top"><button class="rf" id="sbk" aria-label="Back to the rota">\u2039</button>'+logoImg+'</div><div class="rule"></div><p class="eyebrow">'+eb+'</p><h1>'+h+'</h1>';
@@ -821,8 +821,14 @@ async function stRun(){const who=me,mode=STL.mode,take=r=>keepLS(STD,{mode,items
 }
 let stSaid='';
 const stOrder=L=>L.filter(x=>+x.o>0);
-function stCard(){if(!STL)return'';const L=stItems(),n=L?stOrder(L).length:0,w=stOut().filter(q=>q.me==me).length;
- return'<div class="card rise d2" id="stc"><h2>Coffee bar stock</h2><p class="sm">'+(L?(n?n+(n==1?' product':' products')+' to order':'Nothing to order right now'):'Counts, restocks and what to order')+(w?'. '+w+(w==1?' save':' saves')+' waiting for signal':'')+'</p><button class="go" id="stgo">Open stock</button></div>'}
+// the full count is every Thursday. It stays up to Sunday until every product has been counted. The owner only looks.
+function stDue(L){const d=(dayOf(nowKey).getUTCDay()+3)%7;if(!L||d>3||HCL&&HCL.view)return null; // days since Thursday
+ const th=keyOf(new Date(+dayOf(nowKey)-d*864e5));return{d,left:L.filter(x=>!x.at||lk(new Date(x.at))<th).length,all:L.length}}
+// the fridge is filled before the count, so front and storage are counted as they will stay
+const stFridge=()=>{const t=HC&&!HC.view&&hcTasks(nowKey).find(t=>t.id=='fill');return!!t&&!t.done(hcLoad().c)};
+function stGo(){const D=stDue(stItems()),c=D&&D.left;if(!c||!stFridge())return subOpen('stock',c&&'count');hcOpen();openT='fill';render(true);const e=$('#hcf');if(e)e.closest('.hi').scrollIntoView({block:'center'})}
+function stCard(){if(!STL)return'';const L=stItems(),D=stDue(L),n=L?stOrder(L).length:0,w=stOut().filter(q=>q.me==me).length;
+ return'<div class="card hc rise d2" id="stc"><h2>Coffee bar stock</h2><p class="sm">'+(L?(n?n+(n==1?' product':' products')+' to order':'Nothing to order right now'):'Counts, restocks and what to order')+(w?'. '+w+(w==1?' save':' saves')+' waiting for signal':'')+'</p>'+(D?D.left?(stFridge()?'<div class="ht2 due"><b>Restock the drinks fridge</b><span>Do this first</span></div>':'')+'<div class="ht2 '+(D.d?'late':'due')+'"><b>Count all the stock</b><span>'+(D.d?'Late, due Thursday':'Today')+'. '+(D.left<D.all?D.left+' of '+D.all+' left':D.all+' products')+'</span></div>':'<div class="ht2"><b>This week\u2019s count is done</b></div>':'')+'<button class="go" id="stgo"'+'>'+(!D||!D.left?'Open stock':stFridge()?'Restock the fridge':'Count the stock')+'</button>'+(D&&D.left&&stFridge()?'<button type="button" class="lk" id="stop">Open stock</button>':'')+'</div>'}
 const stDay=t=>{const d=new Date(t),k=lk(d);return k==nowKey?'today':dd(k)+' '+mon(k).slice(0,3)};
 function stOrderHtml(L){
  const O=stOrder(L),by={},cat={};O.forEach(x=>(by[x.s||'No supplier set']=by[x.s||'No supplier set']||[]).push(x));L.forEach(x=>(cat[x.c||'Other']=cat[x.c||'Other']||[]).push(x));
@@ -977,7 +983,7 @@ function render(quiet){
  $('#pv').onclick=()=>{sel=keyOf(new Date(+dayOf(wd[0])-7*864e5));render(true)};
  $('#nx').onclick=()=>{sel=keyOf(new Date(+dayOf(wd[0])+7*864e5));render(true)};
  const hg=$('#hcgo');if(hg)hg.onclick=hcOpen;
- const sg=$('#stgo');if(sg)sg.onclick=()=>subOpen('stock');
+ const sg=$('#stgo');if(sg)sg.onclick=stGo;const sq=$('#stop');if(sq)sq.onclick=()=>subOpen('stock');
  whoBind();
  const ak=$('#ack');if(ak)ak.onclick=ackChanges;
 }
@@ -985,8 +991,8 @@ function render(quiet){
 // ---- data: show the saved copy instantly, then refresh from the latest rota ----
 let lastKey=nowKey;
 function refresh(){if(document.activeElement&&/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName))return;tick();if(nowKey!=lastKey){lastKey=nowKey;sel=nowKey;hcFrom();hcSync().then(psCheck)}if(R||!stored('ff_key'))render(true);if(Date.now()-lastSync>240000){update();hcSync();stSync()}}
-start().then(async()=>{stSync();if(location.hash=='#checks'){try{history.replaceState(null,'',location.pathname)}catch(e){}if(HC)hcOpen()}await hcSync();await psCheck();if(page=='checks')refresh()});
-if('serviceWorker'in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.checks&&HC&&R&&page!='checks')hcOpen();else if(HC)hcSync()});
+start().then(async()=>{stSync();if(location.hash=='#stock'){try{history.replaceState(null,'',location.pathname)}catch(e){}if(STL)stGo()}if(location.hash=='#checks'){try{history.replaceState(null,'',location.pathname)}catch(e){}if(HC)hcOpen()}await hcSync();await psCheck();if(page=='checks')refresh()});
+if('serviceWorker'in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.stock){if(STL&&R&&page!='stock')stGo()}else if(e.data&&e.data.checks&&HC&&R&&page!='checks')hcOpen();else if(HC)hcSync()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(Date.now()-lastSync>20000)lastSync=0;refresh()}});
 setInterval(()=>{if(!document.hidden)refresh()},60000);
 addEventListener('hashchange',()=>render(true));
