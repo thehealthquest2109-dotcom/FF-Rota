@@ -31,8 +31,9 @@ const LABELS = { A2: 'Date:', A7: 'Opening', A13: 'Toilets', A17: 'Workshop', H2
   A33: 'Back door, doors and windows closed', A38: 'Any other issues to report to a manager:', A42: 'Completed by:' };
 const NUMBER = /^([BC][78]|I2[0-2])$/;
 const YESNO = /^(D[78]|I([789]|1[0-5])|I26|B(1[3-7]|22|25)|J2[0-2]|[DE]3[0-4])$/;
+const HEAT = /^I30$/, HEATED = ['Turned on', 'Not needed'];   // the Reformer Studio heating, October to March
 const TEXT = /^(E[78]|J([789]|1[0-5]))$/;
-const NAME = /^(F([78]|1[3-7]|22|25|3[0-4])|K([789]|1[0-5]|2[0-2])|J26|B42)$/;
+const NAME = /^(F([78]|1[3-7]|22|25|3[0-4])|K([789]|1[0-5]|2[0-2])|J26|J30|B42)$/;
 const ADD = /^(A36|A39)$/;   // notes: added underneath what is there, never replacing it
 
 function doGet() {
@@ -41,7 +42,7 @@ function doGet() {
 
 function doPost(e) {
   let out;
-  try { const q = JSON.parse(e.postData.contents); out = q.op === 'due' ? due(q) : /^stock/.test(q.op) ? stock(q) : Object.assign(handle(q), { push: PUSH_PUBLIC, fr: 1 }); }
+  try { const q = JSON.parse(e.postData.contents); out = q.op === 'due' ? due(q) : /^stock/.test(q.op) ? stock(q) : Object.assign(handle(q), { push: PUSH_PUBLIC, fr: 2 }); }
   catch (err) { out = { ok: false, error: err.plain ? err.message : 'The sheet could not be reached. Try again in a minute.', stop: !!err.plain };
     if (!err.plain) console.error(err); }
   return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
@@ -103,6 +104,7 @@ function check(cells) {
     const v = cells[k];
     const good = NUMBER.test(k) ? typeof v === 'number' && isFinite(v) && v > -40 && v < 1000
       : YESNO.test(k) ? v === 'Y' || v === 'N'
+      : HEAT.test(k) ? HEATED.indexOf(v) >= 0
       : TEXT.test(k) ? typeof v === 'string' && v.length <= 300
       : ADD.test(k) ? typeof v === 'string' && v.length > 0 && v.length <= 600
       : NAME.test(k);
@@ -119,7 +121,7 @@ function read(tab) {
   Object.keys(LABELS).forEach(k => { if (at(k).replace(/^0(\d:)/, '$1') !== LABELS[k]) throw plain('The HACCP sheet has been rearranged, so the app cannot fill it in. Tell Peter.'); });
   vals.forEach((row, i) => row.forEach((v, j) => {
     const k = 'ABCDEFGHIJK'[j] + (i + 1);
-    if (v.trim() && [NUMBER, YESNO, TEXT, NAME, ADD].some(x => x.test(k))) cells[k] = v.trim();
+    if (v.trim() && [NUMBER, YESNO, HEAT, TEXT, NAME, ADD].some(x => x.test(k))) cells[k] = v.trim();
     const n = /(\d\d:\d\d), staff app[^\n]*$/.exec(notes[i][j]);
     if (n && NAME.test(k)) times[k] = n[1];
   }));
@@ -261,6 +263,7 @@ function tasks(day, hol) {
   const a = mins(h[0]), b = mins(h[1]), T = [], has = ks => c => ks.every(k => c[k]);
   const add = (id, n, at, done, when) => T.push({ id: id, n: n, at: at, done: done, when: when || '', tell: when === 'Close' ? at - 30 : at });
   const fridge = r => c => (c['B' + r] && c['C' + r]) || c['E' + r];
+  if (+day.slice(5, 7) > 9 || +day.slice(5, 7) < 4) add('heat', 'Reformer Studio heating', a, has(['I30']), 'Opening');
   add('f1', 'Fridge temperatures', a, fridge(7), 'Opening');
   add('water1', 'Fill the water dispenser', a, has(['B25']), 'Opening');
   add('fill', 'Restock the drinks fridge', a, has(['I26']), 'Opening');

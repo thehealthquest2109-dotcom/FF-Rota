@@ -19,7 +19,8 @@ async def page(b,iso,me,rota=None,w=390,net=None):
     async def google(r):
         if net.get("off"): return await r.abort()
         body=r.request.post_data; res=srv("/",body); net.setdefault("sent",[]).append(json.loads(body))
-        if net.get("old"): res=json.dumps({k:v for k,v in json.loads(res).items() if k!="fr"})   # the script from before the fridge restock
+        if net.get("old")==2: res=json.dumps({**json.loads(res),"fr":1})   # the script from before the heating check
+        elif net.get("old"): res=json.dumps({k:v for k,v in json.loads(res).items() if k!="fr"})   # the script from before the fridge restock
         if net.get("lose"): net["lose"]=0; return await r.abort()   # saved, but the answer never got back
         await r.fulfill(body=res,headers={"Access-Control-Allow-Origin":"*"})
     await c.route("https://script.google.com/**",google)
@@ -46,7 +47,7 @@ async def reminders(b):
     srv("/reset"); srv("/month",D); srv("/foh",[{"name":"November 26","rows":W},{"name":"December 26","rows":W}])
     # the script's checks and shifts are the same as the app's
     c,p,_=await page(b,"2026-12-21T09:00:00","peter","checks_live.json")
-    for d in [f"2026-12-{x}" for x in range(21,32)]+["2027-01-01","2027-01-02","2027-01-04","2027-01-08","2027-01-09"]:
+    for d in [f"2026-12-{x}" for x in range(21,32)]+["2027-01-01","2027-01-02","2027-01-04","2027-01-08","2027-01-09","2027-03-26","2027-03-31","2027-04-01","2027-09-30","2027-10-01"]:
         app=await p.evaluate(f"()=>hcTasks('{d}').map(t=>({{id:t.id,n:t.n,at:t.at,when:t.when||''}}))"); key=lambda t:t["id"]
         ok(sorted(app,key=key)==sorted(json.loads(srv("/tasks",d)),key=key),f"app and script agree on {d}")
     done=await p.evaluate("()=>{const C={};for(const c of 'BCDEFIJK')for(let r=7;r<43;r++)C[c+r]='Y';return hcTasks('2026-12-21').every(t=>t.done(C)&&!t.done({}))}"); ok(done,"app done rules")
@@ -61,9 +62,9 @@ async def reminders(b):
     ok(tick("2026-12-21T05:32:00")==([],0),"no phones, no work")
     for i,e in SUBS.items(): ok(person(i,op="sub",ep=e)["ok"],f"{i} signs up")
     s,o=tick("2026-12-21T05:27:00"); ok(s==[] and o==0,"not before it is due, and no sheet opened")
-    s,_=tick("2026-12-21T05:32:00"); ok(len(s)==1 and s[0][0]=="peter" and s[0][1]=="7 checks to do now" and "Weekly pest check" in s[0][2] and "Toilets, 5:30am" in s[0][2],f"opening goes to the opener {s}")
+    s,_=tick("2026-12-21T05:32:00"); ok(len(s)==1 and s[0][0]=="peter" and s[0][1]=="8 checks to do now" and "Reformer Studio heating" in s[0][2] and "Weekly pest check" in s[0][2] and "Toilets, 5:30am" in s[0][2],f"opening goes to the opener {s}")
     s,o=tick("2026-12-21T05:37:00"); ok(s==[] and o==0,"not repeated")
-    srv("/set",{"book":D,"tab":"21/12","cells":{"B7":4,"C7":4,"B25":"Y","I26":"Y",**{f"B{r}":"Y" for r in range(13,18)},**{f"{x}{r}":"Y" for x in "DE" for r in range(30,35)}}})
+    srv("/set",{"book":D,"tab":"21/12","cells":{"B7":4,"C7":4,"B25":"Y","I26":"Y","I30":"Not needed",**{f"B{r}":"Y" for r in range(13,18)},**{f"{x}{r}":"Y" for x in "DE" for r in range(30,35)}}})
     s,_=tick("2026-12-21T05:52:00"); ok(s==[("peter","Still to do: toilets, 5:30am","Tap to record it.")],f"one follow-up, only for what is left {s}")
     ok(tick("2026-12-21T05:57:00")[0]==[] and tick("2026-12-21T06:20:00")[0]==[],"never a third")
     s,_=tick("2026-12-21T09:31:00"); ok(s==[("tom","Due now: toilets, 9:30am","Tap to record it.")],f"mid-morning goes to Tom {s}")
@@ -119,7 +120,7 @@ async def main():
     ok(not calls and not tab("22/12"),"practice stayed on the phone"); ok(not p.errs,f"errors {p.errs}"); await c.close()
     # a full weekday, cell by cell
     srv("/reset"); c,p,net=await page(b,"2026-12-21T05:45:00","tom","checks_test.json"); await p.click("#hcgo"); await settle(p)
-    ids=await p.evaluate("()=>hcTasks(nowKey).map(t=>t.id)"); ok(set(ids)=={"f1","water1","fill","bins","pest","pestw",*[f"t{i}" for i in range(9)],"f2","water2","milk","sign"},f"Monday tasks {ids}")
+    ids=await p.evaluate("()=>hcTasks(nowKey).map(t=>t.id)"); ok(set(ids)=={"heat","f1","water1","fill","bins","pest","pestw",*[f"t{i}" for i in range(9)],"f2","water2","milk","sign"},f"Monday tasks {ids}")
     ok(not tab("21/12"),"just looking makes no tab")
     await open_(p,"f1"); await p.click("#hcf .go[type=submit]"); ok("both temperatures" in await p.inner_text(".er"),"blank temperature refused")
     await p.fill('[data-f=B7]','9,1'); await p.fill('[data-f=C7]','4.2'); await p.click("#hcf .go[type=submit]"); ok(await p.locator('[data-f=E7]').count()==1 and await p.input_value('[data-f=B7]')=="9,1","hot fridge asks for action")
@@ -156,6 +157,19 @@ async def main():
             ok("I26" not in str([q.get("cells") for q in net["sent"]]) if old else True,"old script is never sent the new box")
             await p.reload(); await p.wait_for_selector("#sw"); await settle(p); await p.click("#hcgo"); await settle(p); d=p.locator('.hi.done',has=p.locator('[data-t=fill]')); ok(await d.count()==1 and "Tom, 05:45" in await d.inner_text(),f"fridge shows done old={old} {full}")
             ok(("For a manager" in await p.inner_text("#app"))==(full=="N"),"only a shortage is a manager note"); ok(not p.errs,f"errors {p.errs}"); await c.close()
+    # the Reformer Studio heating: October to March, its own box, or a note while the script is still an older one
+    for old in (0,1,2):
+        for pick in ("Turned on","Not needed"):
+            srv("/reset"); net={"old":old}; c,p,net=await page(b,"2026-12-22T05:45:00","tom","checks_test.json",net=net); await p.click("#hcgo"); await settle(p); await open_(p,"heat")
+            await p.click("#hcf .go[type=submit]"); ok("Choose Turned on" in await p.inner_text(".er"),"heating needs a choice"); await p.click(f'#hcf [data-v="{pick}"]')
+            if not old: ok(await p.evaluate("()=>document.documentElement.scrollWidth<=innerWidth&&[...document.querySelectorAll('.yn.two button')].every(b=>b.getBoundingClientRect().height>=44)"),"heating buttons fit"); await p.screenshot(path="heat.png")
+            await send(p); v=tab("22/12")["v"]; ok((v.get("I30"),v.get("J30"),v.get("A39"))==((None,None,f"Tom 05:45: Reformer Studio heating: {pick}.") if old else (pick,"Tom",None)),f"heating saved old={old} {pick} {v}")
+            if old: ok("I30" not in str([q.get("cells") for q in net["sent"]]),"older script is never sent the heating box")
+            await open_(p,"fill"); await p.click("[data-yn=I26][data-v=Y]"); await send(p)
+            await p.reload(); await p.wait_for_selector("#sw"); await settle(p); await p.click("#hcgo"); await settle(p)
+            for i in ("heat","fill"): d=p.locator('.hi.done',has=p.locator(f'[data-t={i}]')); x=await d.inner_text() if await d.count() else ""; ok("Tom, 05:45" in x and (i=="fill" or pick in x),f"{i} done old={old} {pick} {x}")
+            ok("For a manager" not in await p.inner_text("#app"),"heating is not a manager note"); ok(not p.errs,f"errors {p.errs}"); await c.close()
+    ok(not direct(op="save",day="2026-12-22",cells={"I30":"Y","J30":"Tom"},seen={},hours=["05:30","22:00"],at=0,uid="h1")["ok"],"only the two answers are allowed")
     # what is due on other kinds of day
     c,p,_=await page(b,"2026-12-24T09:00:00","peter","checks_test.json")
     for day,want in (("2026-12-24","7:30 9:30 11:30 13:30"),("2026-12-25",""),("2026-12-31","5:30 7:30 9:30 11:30 13:30 15:30 f2"),("2027-01-09","7:30 9:30 11:30 13:30 15:30 17:30 19:30 f2"),("2027-01-08","5:30 7:30 9:30 11:30 13:30 15:30 17:30 19:30 f2"),("2027-01-07","5:30 7:30 9:30 11:30 13:30 15:30 17:30 19:30 21:30 f2"),("2026-12-26","8:00 10:00 12:00")):
